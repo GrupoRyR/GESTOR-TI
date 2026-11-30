@@ -1,0 +1,1932 @@
+/*
+ * Tracker page (T5a): KPI strip, filters, list rows and board.
+ * Built only from the glass kit (glass.css) and its tokens; no new colors or
+ * opacities, so the contrasts measured there still hold. Every text block sits
+ * inside g-banner, g-tile, g-sheet or g-card. Since G0 (2026-11-27) the Ventana
+ * theme (ventana.css, unlayered) restyles the kit parts these rules build on;
+ * tracker-ventana.css holds the Tracker's own adaptations to it.
+ */
+
+/*
+ * Progress bars (`.g-bar > i`) take their width from a class, `w-[37%]`, not from a style attribute: the
+ * Content-Security-Policy forbids inline styles. The progress is an integer clamped to 0..100 in the view, and
+ * Tailwind cannot see a class that Blade builds at runtime, so the 101 possible classes are listed here.
+ */
+@source inline("w-[{0..100}%]");
+
+@layer components {
+    /* ---- Header: the SDC logo plate ---- */
+    /*
+     * The SDC logo is a transparent SVG with dark-blue lettering (1.1:1 on dark glass, unreadable): in dark it sits on
+     * the white brand plate (--brand-plate, tokens.css), 9.8:1 measured (catalogo.md of marca-ryr). In light it needs
+     * no plate. No new color: the plate is an existing token.
+     * A class, not a utility string, so the views never print a --brand-* token.
+     */
+    .t-plate {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .t-plate {
+        @variant dark {
+            padding: 4px 12px;
+            border-radius: 10px;
+            background: var(--brand-plate);
+        }
+    }
+
+    /* ---- Indicator tiles: four links that filter the list (two columns on a phone, four from 640 px) ---- */
+    .t-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+        .t-kpis {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .t-kpi {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-height: var(--spacing-touch, 44px);
+        color: var(--g-ink);
+        text-decoration: none;
+    }
+
+    /* The tile of the filter that is applied: a 2 px ink ring (--g-ink on the glass tile, the kit's own focus ink, so
+       the contrast measured for it holds) on top of the tile's own shadows. It is also announced through aria-current. */
+    .t-kpi[aria-current='true'] {
+        box-shadow: var(--g-drop-sm), var(--g-bevel), inset 0 0 0 2px var(--g-ink);
+    }
+
+    .t-kpi__value {
+        font-size: 1.75rem;
+        line-height: 1.1;
+        font-weight: 700;
+        color: var(--g-ink);
+    }
+
+    /* ---- Search, filters, chips, view switch ---- */
+    .t-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 16px;
+    }
+
+    .t-filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        align-items: end;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    /* Search: the box and its button always visible; Empresa, Prioridad and Estado fold under "Filtros" (T23). */
+    .t-search {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .t-search__q {
+        flex: 1 1 150px;
+    }
+
+    .t-filters-fold {
+        flex-basis: 100%;
+    }
+
+    .t-filters-fold > summary {
+        min-height: var(--spacing-touch, 44px);
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .t-filters-fold > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .t-filters-fold[open] > summary {
+        margin-bottom: 12px;
+    }
+
+    /* How many filters inside the fold are applied. The kit's accent pair, already used for the avatar and the pills. */
+    .t-badge {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        margin-left: 8px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--g-accent-tint);
+        color: var(--g-accent-ink);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .t-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .t-field--wide {
+        grid-column: 1 / -1;
+    }
+
+    .t-field :is(.g-input, .g-select) {
+        width: 100%;
+    }
+
+    /* The Responsable select and the fold that adds a person under it share one grid cell. */
+    .t-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    /* "Agregar persona" (T24): a text-link summary (.t-link, 44 px on touch, 36 px with a mouse); the name and its
+       button on one line, wrapping on narrow screens. Secondary controls follow the same 44 / 36 px rule as .t-pick. */
+    .t-addperson > summary {
+        align-self: flex-start;
+    }
+
+    .t-addperson__body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 2px;
+    }
+
+    .t-addperson__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .t-addperson__row .g-input {
+        flex: 1 1 200px;
+        width: auto;
+        min-width: 0;
+    }
+
+    @media (pointer: fine) {
+        .t-addperson__row .g-input,
+        .t-addperson__row .g-btn {
+            min-height: 36px;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .t-addperson__row .g-input {
+            font-size: 16px;
+        }
+    }
+
+    .t-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .t-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .t-bar__view {
+        margin-left: auto;
+    }
+
+    .t-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* A long unbroken term must wrap inside the chip, not push the page wide. */
+    .t-chips > li {
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .t-chip-label {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .t-chip-x {
+        display: inline-grid;
+        place-items: center;
+        min-width: 28px;
+        min-height: 28px;
+        margin: -4px -8px -4px 0;
+        border-radius: 50%;
+        color: var(--g-ink);
+        text-decoration: none;
+    }
+
+    .t-chip-x:hover {
+        background: var(--g-accent-tint);
+    }
+
+    /* The view switch is made of links (aria-current), not buttons. */
+    .t-seg a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 8px 16px;
+        border-radius: var(--g-r-pill);
+        font: 600 14px var(--g-font);
+        color: var(--g-ink-soft);
+        text-decoration: none;
+    }
+
+    .t-seg a[aria-current='page'] {
+        color: var(--g-ink);
+        background: var(--g-glass-hi);
+        box-shadow: var(--g-bevel), var(--g-drop-sm);
+    }
+
+    .t-chip-x:focus-visible,
+    .t-seg a:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-count {
+        font-size: 13px;
+        color: var(--g-ink-soft);
+    }
+
+    /* ---- One app: a row in the list, a compact card on the board ---- */
+    .t-list,
+    .t-col__list {
+        display: flex;
+        flex-direction: column;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .t-app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        gap: 8px 16px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--g-line);
+        color: var(--g-ink);
+    }
+
+    .t-app:first-child {
+        border-top: 0;
+    }
+
+    @media (min-width: 900px) {
+        .t-list .t-app {
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr);
+        }
+    }
+
+    .t-app__code {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--g-ink-faint);
+    }
+
+    .t-app__name {
+        font-size: 15px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .t-app__owner,
+    .t-app__priority,
+    .t-app__pct {
+        font-size: 13px;
+        color: var(--g-ink-soft);
+    }
+
+    .t-app__tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .t-tag {
+        padding: 2px 8px;
+        border-radius: var(--g-r-pill);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--g-accent-ink);
+        background: var(--g-accent-tint);
+    }
+
+    .t-app__progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .t-app__progress .g-bar {
+        flex: 1;
+    }
+
+    .t-app__pct {
+        min-width: 3ch;
+        text-align: right;
+        font-weight: 600;
+    }
+
+    .t-app__note {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--g-warn);
+    }
+
+    /* ---- Board ---- */
+    .t-board {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+        .t-board {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .t-board {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .t-col {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 16px;
+        align-self: start;
+    }
+
+    .t-col__title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--g-ink);
+    }
+
+    .t-col__count {
+        min-width: 24px;
+        padding: 1px 8px;
+        border-radius: var(--g-r-pill);
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--g-accent-ink);
+        background: var(--g-accent-tint);
+    }
+
+    .t-col__list {
+        gap: 8px;
+    }
+
+    .t-col .t-app {
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-md);
+    }
+
+    .t-col .t-app:first-child {
+        border-top: 1px solid var(--g-line);
+    }
+
+    /* A card is moved by dragging, so the columns must not clip it and the ghost that follows the pointer. */
+    .t-col .t-app {
+        position: relative;
+    }
+
+    .t-col {
+        overflow: visible;
+        position: relative;
+    }
+
+    .t-col__empty {
+        font-size: 13px;
+        color: var(--g-ink-faint);
+    }
+
+    /* ---- Links, detail page and comments ---- */
+    .t-app__link {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--g-line-strong);
+        text-underline-offset: 3px;
+    }
+
+    .t-app__link:hover {
+        text-decoration-color: currentcolor;
+    }
+
+    /*
+     * The whole card or row opens the detail. The name link keeps being the only link (same tab order, same name for
+     * screen readers); its ::after stretches over the nearest positioned ancestor, which is .t-app. Controls that
+     * must stay clickable would be positioned after it and sit above it. No new color: the hover and the ring use kit
+     * tokens already used elsewhere in the kit.
+     */
+    .t-app {
+        position: relative;
+    }
+
+    .t-app__link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    .t-app:hover {
+        background: var(--g-hover-row);
+    }
+
+    @supports selector(:has(a)) {
+        .t-app:has(.t-app__link:focus-visible) {
+            outline: 2px solid var(--g-ink);
+            outline-offset: -2px;
+        }
+
+        .t-app__link:focus-visible {
+            outline: 0;
+        }
+    }
+
+    /*
+     * Dragging a board card (resources/js/board.js). Kit tokens only. There are no transitions or animations at all,
+     * so prefers-reduced-motion is respected by construction. The card being dragged stays in place as an empty slot
+     * (dashed ink-line outline, content hidden); the copy that follows the pointer is opaque (--g-solid, the pop-up
+     * surface, whose ink pair is the kit's measured one) so it reads over any column; the target column gets the
+     * kit's 2 px ink ring.
+     */
+    .t-app[data-move] {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+
+    .t-app[data-move] .t-app__link {
+        cursor: grab;
+    }
+
+    .t-app.is-dragging {
+        outline: 2px dashed var(--g-line-strong);
+        outline-offset: -2px;
+    }
+
+    .t-app.is-dragging > * {
+        visibility: hidden;
+    }
+
+    .t-app.is-moving {
+        cursor: progress;
+    }
+
+    .t-ghost {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: var(--t-z-drag);
+        margin: 0;
+        pointer-events: none;
+        background: var(--g-solid);
+        border: 1px solid var(--g-line-strong);
+        border-radius: var(--g-r-md);
+        box-shadow: var(--g-bevel), var(--g-drop-sm);
+    }
+
+    .t-col.is-drop-target {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    body.is-dragging-card,
+    body.is-dragging-card * {
+        cursor: grabbing !important;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .t-app__link:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    /* Stored text with line breaks: plain text, wrapped by CSS (never nl2br or raw HTML). */
+    .t-prose {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .t-detail-head {
+        justify-content: space-between;
+    }
+
+    /*
+     * Detail page layout (T18). The DOM order is the reading order: summary, corrections, modules, then the long
+     * text and the comments. Below lg (1024 px) everything is one column in that order. From lg the corrections sit alone on
+     * the right, spanning both left rows, and the left column stacks the summary, the modules (a short catalog that
+     * would otherwise end up below a long list of corrections) and the long text; the second row is the flexible one
+     * (1fr) so a tall right column never opens gaps between the left cards.
+     */
+    .t-detail-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+    }
+
+    /* Quick links to the cards that sit far down in the one-column layout: the kit's .g-btn (44 px, 2 px focus ring). */
+    .t-jump {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .t-detail-side,
+    .t-detail-rest {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+        .t-detail-layout {
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            grid-template-rows: auto 1fr;
+        }
+
+        .t-detail-resumen {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .t-detail-side {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+        }
+
+        .t-detail-rest {
+            grid-column: 1;
+            grid-row: 2;
+        }
+    }
+
+    .t-facts {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+    }
+
+    /* The summary facts are short: two columns once the card is wide enough, one column on a phone. */
+    @media (min-width: 640px) {
+        .t-facts--cols {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 24px;
+        }
+    }
+
+    /*
+     * Folded history (T18): the latest entries stay visible and the rest sits in a native disclosure (no JavaScript).
+     * The summary is the kit's .g-btn (44 px, 2 px focus ring), so its measured contrast holds.
+     */
+    .t-fold {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .t-fold > summary {
+        align-self: flex-start;
+        min-height: var(--spacing-touch, 44px);
+        cursor: pointer;
+    }
+
+    .t-fold[open] > summary {
+        margin-bottom: 4px;
+    }
+
+    .t-pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+
+    .t-pager .t-count {
+        flex: 1 1 100%;
+        margin: 0;
+    }
+
+    .t-facts dt {
+        margin-bottom: 2px;
+    }
+
+    .t-facts dd {
+        margin: 0;
+        color: var(--g-ink);
+    }
+
+    .t-areas,
+    .t-overlaps,
+    .t-thread {
+        display: flex;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .t-areas {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .t-overlaps,
+    .t-thread {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .t-comments {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .t-comment,
+    .t-event,
+    .t-correction {
+        padding: 12px 16px;
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-md);
+    }
+
+    .t-comment__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin-bottom: 4px;
+        font-size: 13px;
+        color: var(--g-ink-soft);
+    }
+
+    .t-comment__meta strong {
+        color: var(--g-ink);
+    }
+
+    /* Corrections: a pending list and a done list, each a column of cards like the comments. Same inks as
+       .t-comment__meta, so the contrast measured there holds; the done state is a pill and a word, not only a color. */
+    .t-corrections {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    /* One primary button per item plus "Más". The disclosure opens on its own row, under the buttons. */
+    .t-correction__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .t-correction__actions > form {
+        margin: 0;
+    }
+
+    .t-more {
+        display: block;
+    }
+
+    .t-more[open] {
+        flex-basis: 100%;
+    }
+
+    .t-more > summary,
+    .t-confirm-wrap > summary,
+    .t-add > summary,
+    .t-done > summary {
+        list-style: none;
+    }
+
+    .t-more__body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 12px 12px;
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-md);
+    }
+
+    /* Two-step delete: the question names the item, the buttons say what they do. The danger button keeps the kit's
+       bevel and adds a ring in --g-crit, the ink the kit already uses for errors on glass, so no new color. */
+    .t-confirm-wrap[open] > summary {
+        margin-bottom: 8px;
+    }
+
+    .t-confirm {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+    }
+
+    .t-confirm p {
+        margin: 0;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .t-confirm__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .g-btn.t-danger {
+        color: var(--g-crit);
+        box-shadow: var(--g-bevel), var(--g-drop-sm), inset 0 0 0 1.5px var(--g-crit);
+    }
+
+    /* Meta row of an item: kind, module and the responsible, then who added it and when. */
+    .t-item {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .t-item .t-prose {
+        margin: 0;
+    }
+
+    .t-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 8px;
+        font-size: 13px;
+        color: var(--g-ink-soft);
+    }
+
+    .t-by {
+        margin: 0;
+        font-size: 13px;
+        color: var(--g-ink-soft);
+    }
+
+    .t-by strong {
+        color: var(--g-ink);
+    }
+
+    /* A novelty is outlined, a correction is filled: they differ by form, not only by the word. */
+    .g-pill.t-kind-tag--new {
+        background: transparent;
+        color: var(--g-ink);
+        box-shadow: inset 0 0 0 1.5px var(--g-ink);
+    }
+
+    /* Responsible: a chip (initials and name) and, when who reads may change it, the word "Cambiar" in the same
+       disclosure summary; the picker opens under it. Inks are the kit's (--g-ink on the card, --g-accent-ink on
+       --g-accent-tint for the initials, --g-accent-ink for the word), so the contrast measured for them holds.
+       --g-solid is a gradient: it only goes in `background`. */
+    .t-who {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+        padding: 4px 12px 4px 4px;
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-pill);
+        background: var(--g-solid);
+        color: var(--g-ink);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .t-who__name {
+        overflow-wrap: anywhere;
+    }
+
+    .t-av {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--g-accent-tint);
+        color: var(--g-accent-ink);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .t-who--none {
+        padding-left: 12px;
+        border-style: dashed;
+        color: var(--g-ink-soft);
+        font-weight: 500;
+    }
+
+    .t-who-edit {
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+
+    .t-who-sum {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: var(--spacing-touch, 44px);
+        padding-right: 4px;
+        border-radius: var(--g-r-pill);
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .t-who-sum:hover,
+    .t-link:hover {
+        background: var(--g-hover-row);
+    }
+
+    .t-who-sum:focus-visible,
+    .t-link:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-who-sum__word,
+    .t-link {
+        padding: 0 8px;
+        color: var(--g-accent-ink);
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .t-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--spacing-touch, 44px);
+        border: 0;
+        border-radius: var(--g-r-pill);
+        background: none;
+        cursor: pointer;
+        list-style: none;
+        font-family: inherit;
+    }
+
+    .t-link::-webkit-details-marker,
+    .t-who-sum::-webkit-details-marker {
+        display: none;
+    }
+
+    /* The compact picker (a select and its button on one line; the select never stretches). Secondary controls are
+       44 px on touch and 36 px with a mouse (WCAG 2.5.8 asks 24 px); the primary buttons stay 44 px. On touch the
+       text is 16 px so a phone does not zoom the page when the select takes focus. */
+    .t-pick {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .t-pick .g-select {
+        width: auto;
+        max-width: 100%;
+        min-width: 0;
+        flex: 0 1 auto;
+        padding-block: 0;
+        font-size: 14px;
+    }
+
+    /* A select and its button stay on one line: the select shrinks (a long name is cut) instead of the button wrapping. */
+    .t-pick:has(> .g-select) {
+        flex-wrap: nowrap;
+    }
+
+    .t-pick:has(> .g-select) > .g-btn {
+        flex: none;
+    }
+
+    .t-pick .g-input {
+        flex: 1 1 160px;
+        min-width: 0;
+    }
+
+    .t-who-edit[open] > .t-pick {
+        margin: 2px 0 8px 4px;
+    }
+
+    @media (pointer: fine) {
+        .t-pick .g-select,
+        .t-pick .g-input,
+        .t-pick .g-btn,
+        .t-who-sum,
+        .t-link {
+            min-height: 36px;
+        }
+    }
+
+    @media (pointer: coarse) {
+        .t-pick .g-select,
+        .t-pick .g-input {
+            font-size: 16px;
+        }
+    }
+
+    /* The result of an action, inside the card it belongs to. Measured on Segurex, worst case (glass at 84 % over a
+       black or a white photo in light, 86 % in dark): --g-ink on the --g-good-bg tint 7.8 / 11.1 (light) and 11.8 / 7.5
+       (dark); the "Deshacer" link uses --g-ink too, because --g-accent-ink on that tint is only 4.2 / 4.0 (below 4.5).
+       --g-accent-ink on plain glass ("Cambiar", "Renombrar"): 4.9 / 7.1 (light), 8.6 / 5.4 (dark). --g-crit on glass
+       (the "Eliminar" buttons): 5.1 / 7.4 (light), 9.2 / 5.8 (dark). Derivados uses the same tokens with its own inks. */
+    .t-flash {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        padding: 12px 16px;
+        border-radius: var(--g-r-md);
+        background: var(--g-good-bg);
+        color: var(--g-ink);
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .t-flash__undo {
+        margin: 0 0 0 auto;
+    }
+
+    .t-flash .t-link {
+        color: var(--g-ink);
+    }
+
+    /* "+ Agregar ..." controls: folded, full width, open by themselves when their form was refused. */
+    .t-add > summary {
+        width: 100%;
+    }
+
+    .t-add[open] > summary {
+        margin-bottom: 12px;
+    }
+
+    .t-radios {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .t-radios legend {
+        width: 100%;
+        padding: 0;
+    }
+
+    .t-radio {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--spacing-touch, 44px);
+        padding: 0 16px;
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-pill);
+        background: var(--g-solid);
+        color: var(--g-ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .t-radio input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .t-radio:has(input:checked) {
+        border-color: var(--g-accent-ink);
+        background: var(--g-accent-tint);
+        color: var(--g-accent-ink);
+    }
+
+    .t-radio:has(input:focus-visible) {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 8px;
+    }
+
+    .t-field-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .t-correction--done .t-prose {
+        color: var(--g-ink-soft);
+    }
+
+    /* Module catalog of an app: one row per module (a rename form, a remove form and a count of pending corrections).
+       The inks are the kit's (.g-input, .g-btn, .t-count, .t-error), so the contrast measured for them holds. The
+       label on a correction is the kit pill with the capitals and letter spacing of the pill removed: a module name
+       is read as written ("Ventas"), not as a status word. */
+    .t-modules {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .t-module {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 8px 16px;
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-md);
+    }
+
+    .t-module__name {
+        flex: 1 1 140px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    /* "Renombrar" sits on the row; opened, its form, error and delete confirmation take the whole row. */
+    .t-module__edit[open] {
+        flex-basis: 100%;
+    }
+
+    .t-module__edit > summary {
+        list-style: none;
+    }
+
+    .t-module__edit[open] > summary {
+        margin-bottom: 8px;
+    }
+
+    .t-module__edit > .t-confirm-wrap {
+        margin-top: 8px;
+    }
+
+    .t-module__error {
+        flex-basis: 100%;
+    }
+
+    .t-module__count {
+        margin-left: auto;
+    }
+
+    /* The kind label ("Corrección" / "Novedad") is the same pill as the module label, in the kit's own inks. */
+    .t-module-tag,
+    .t-kind-tag {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .t-event__title {
+        font-weight: 600;
+    }
+
+    .t-changes {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .t-changes strong {
+        color: var(--g-ink-soft);
+    }
+
+    .t-comment-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .t-textarea {
+        width: 100%;
+        min-height: 110px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: var(--g-r-md);
+        font: 500 14px var(--g-font);
+        color: var(--g-ink);
+        background: var(--g-glass-hi);
+        box-shadow: var(--g-bevel), var(--g-drop-sm);
+        resize: vertical;
+    }
+
+    .t-textarea:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-error {
+        padding: 8px 12px;
+        border-radius: var(--g-r-md);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--g-crit);
+        background: var(--g-crit-bg);
+    }
+
+    /* ---- Create and edit form ---- */
+    .t-form-sheet {
+        padding: 16px;
+    }
+
+    .t-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .t-form__group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    @media (min-width: 640px) {
+        .t-form__group {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .t-form__group > .t-field--wide,
+    .t-form__legend {
+        grid-column: 1 / -1;
+    }
+
+    .t-form__legend {
+        padding: 0;
+        margin-bottom: 4px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--g-ink);
+    }
+
+    /* Folded form sections (T24): "Detalle" and "Priorización" are native <details>. The summary row is 48 px with the
+       title on the left, a one-line summary of what is inside, and a + / - at the right. Same pairs as the rest of the
+       form: --g-ink for the title and --g-ink-soft for the summary (the pair of .t-count) over the opaque --g-solid.
+       --g-solid is a gradient: only in `background`. Measured on Segurex, both gradient stops (98 % opaque) over a black
+       and a white photo: summary text 8.1 to 9.1 (light) and 8.2 to 10.3 (dark); title 11.5 to 12.9 (light) and 12.2 to
+       15.4 (dark); all above 4.5. The hint of the save bar is the same pair on the same background. */
+    .t-sec {
+        border: 1px solid var(--g-line);
+        border-radius: var(--g-r-md);
+        background: var(--g-solid);
+    }
+
+    .t-sec__sum {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+        min-height: 48px;
+        padding: 8px 44px 8px 16px;
+        position: relative;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .t-sec__sum::-webkit-details-marker {
+        display: none;
+    }
+
+    .t-sec__sum::after {
+        content: '+';
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 20px;
+        font-weight: 400;
+        line-height: 1;
+    }
+
+    .t-sec[open] > .t-sec__sum::after {
+        content: '\2013';
+    }
+
+    .t-sec__sum:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+        border-radius: var(--g-r-md);
+    }
+
+    .t-sec__title {
+        font-weight: 700;
+        color: var(--g-ink);
+    }
+
+    .t-sec__hint {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--g-ink-soft);
+    }
+
+    .t-sec__body {
+        padding: 4px 16px 16px;
+    }
+
+    /* The save bar of the form (T24): the primary button, "Cancelar" and a short hint. Below 1024 px it sticks to the
+       bottom of the screen on an opaque --g-solid background (the form is long and the button used to be far below);
+       from 1024 px it is a plain row. It sits in the flow as the last block of the form, so at the end of the page
+       nothing is hidden under it. The bottom padding adds the phone's safe area. The hint is --g-ink-soft, the pair of
+       .t-count, over --g-solid (opaque, so equal or better than over the glass it was measured on). */
+    .t-formbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* On a phone the two buttons fill the row (the page title above already says what is being edited), so the hint
+       would wrap onto a second line and make the sticky bar taller: it shows from 560 px. */
+    .t-formbar__hint {
+        display: none;
+        flex: 1 1 140px;
+        min-width: 0;
+        margin: 0;
+        font-size: 13px;
+        color: var(--g-ink-soft);
+        overflow-wrap: anywhere;
+    }
+
+    @media (min-width: 560px) {
+        .t-formbar__hint {
+            display: block;
+        }
+    }
+
+    @media (max-width: 1023.98px) {
+        .t-formbar {
+            position: sticky;
+            bottom: 0;
+            z-index: var(--t-z-sticky);
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+            border-radius: var(--g-r-md);
+            background: var(--g-solid);
+            box-shadow: var(--g-drop-hi);
+        }
+    }
+
+    #formulario-error:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-error__list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .t-req {
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 600;
+    }
+
+    .t-readonly {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+    }
+
+    .t-check__row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: var(--spacing-touch, 44px);
+    }
+
+    .t-check__row input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--g-accent-ink);
+    }
+
+    .t-check__row input:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .t-check__row label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--g-ink);
+    }
+
+    .t-field :is(.t-textarea) {
+        width: 100%;
+    }
+
+    /* ---- Empty states ---- */
+    .t-empty .g-card__body {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    /*
+     * ---- Administration (T9a) ----
+     * Glass top bar and banner around one g-sheet panel (.a-panel) that holds all the text.
+     * Only --g-* tokens and existing components, so the contrasts measured in glass.css apply
+     * unchanged in light and dark. Lists, not tables, so 375 px needs no horizontal scroll.
+     */
+    .a-nav {
+        padding: 8px;
+    }
+
+    .a-nav__list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .a-nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--spacing-touch, 44px);
+        padding: 8px 16px;
+        border-radius: var(--g-r-pill);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--g-ink);
+        text-decoration: none;
+    }
+
+    .a-nav a:hover {
+        background: var(--g-hover-row);
+    }
+
+    .a-nav a[aria-current='page'] {
+        color: var(--g-accent-ink);
+        background: var(--g-accent-tint);
+    }
+
+    .a-nav a:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .a-alert {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--g-crit);
+        background: var(--g-glass);
+    }
+
+    .a-panel {
+        padding: 16px;
+    }
+
+    .a-h2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .a-empty {
+        margin: 0;
+        padding: 12px 0;
+        font-size: 14px;
+        color: var(--g-ink-soft);
+    }
+
+    .a-tiles {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (min-width: 720px) {
+        .a-tiles {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .a-tile {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: 100%;
+        padding: 16px 16px;
+        color: var(--g-ink);
+        text-decoration: none;
+    }
+
+    .a-tile:focus-visible {
+        outline: 2px solid var(--g-ink);
+        outline-offset: 2px;
+    }
+
+    .a-tile__title {
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .a-tile__text {
+        font-size: 14px;
+        color: var(--g-ink-soft);
+    }
+
+    .a-list,
+    .a-sublist {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .a-item {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 0;
+        border-top: 1px solid var(--g-line);
+    }
+
+    .a-item:first-child {
+        border-top: 0;
+    }
+
+    @media (min-width: 900px) {
+        .a-item:not(.a-item--stack) {
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .a-item:not(.a-item--stack) .a-item__main {
+            flex: 1 1 0;
+        }
+
+        .a-item:not(.a-item--stack) .a-item__actions {
+            flex: 0 0 340px;
+        }
+    }
+
+    .a-item__main {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .a-item__title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .a-item__actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .a-facts {
+        gap: 8px;
+    }
+
+    .a-facts > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+    }
+
+    .a-facts dt {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--g-ink-soft);
+    }
+
+    .a-facts dd {
+        overflow-wrap: anywhere;
+    }
+
+    .a-form {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .a-form .t-field,
+    .a-form--tenant {
+        width: 100%;
+    }
+
+    .a-form--tenant {
+        max-width: 520px;
+    }
+
+    .a-sublist {
+        gap: 0;
+        padding-left: 12px;
+        border-left: 2px solid var(--g-line);
+    }
+
+    .a-subitem {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        padding: 12px 0;
+        border-top: 1px solid var(--g-line);
+    }
+
+    .a-subitem:first-child {
+        border-top: 0;
+    }
+
+    .a-states {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 8px;
+        margin: 0;
+        font-size: 13px;
+    }
+
+    .a-code {
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    /* The raw code under its Spanish label (T10a). Same ink as .t-count, so the contrast measured there holds. */
+    .t-code {
+        display: block;
+        font-size: 12px;
+        color: var(--g-ink-soft);
+        overflow-wrap: anywhere;
+    }
+
+    /* Create forms (users, recipients) and the user search (T9b). */
+    .a-form--wide {
+        width: 100%;
+        max-width: 520px;
+    }
+
+    .a-form--wide .t-field {
+        width: 100%;
+    }
+
+    .a-search {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    .a-search .t-field {
+        flex: 1 1 240px;
+    }
+
+    /* Status tables (deliveries, inbound): small, scroll sideways on a phone instead of squeezing. */
+    .a-scroll {
+        overflow-x: auto;
+    }
+
+    .a-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        color: var(--g-ink);
+    }
+
+    .a-table th,
+    .a-table td {
+        padding: 8px 12px;
+        text-align: left;
+        border-top: 1px solid var(--g-line);
+    }
+
+    .a-table thead th {
+        border-top: 0;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--g-ink-soft);
+    }
+
+    .a-table tbody th {
+        font-weight: 600;
+    }
+
+    .a-sublist-plain {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0 0 4px;
+        padding: 0;
+        list-style: none;
+    }
+
+    .a-item__actions--row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    /* Admin (T25). A two-step confirmation (.t-confirm-wrap, from the detail page) that is opened takes the whole row,
+       so its sentence and its two buttons are not squeezed beside the control that opened it. "Cambiar rol" is a
+       text-link summary (.t-link: 44 px on touch, 36 px with a mouse) that opens the compact picker (.t-pick) under
+       it. No new color: the inks are the kit's, measured with the detail page's controls. */
+    .a-subitem > .t-confirm-wrap[open],
+    .a-item__actions--row > .t-confirm-wrap[open] {
+        flex-basis: 100%;
+    }
+
+    .t-role-edit[open] > .t-pick {
+        margin: 2px 0 8px 4px;
+    }
+
+    /* The picture of a correction (T28, from the approved mockup of T26). Colors come ONLY from the kit's --g-* tokens already
+       used by the app (no new color, no new opacity), so the contrasts measured on the kit hold. Measured in the mockup: the
+       dashed border of the drop zone (--g-ink-faint) 7.2:1 on white and 7.9:1 in dark (borders need 3:1); the viewer's close
+       button sits on glass, so it keeps its contrast whatever the picture is. Sizes: the thumbnail is at most 96 px tall on a
+       phone and 120 px from 768 px, never cropped; controls are 44 px on touch and 36 px with a mouse (the compact
+       responsible's rule). Everything works without JavaScript: the collapsed "Ver imagen" is a native <details>, the
+       file picker is the real <input type="file">, and the thumbnail is a plain link. */
+
+    /* ---- The attached image, COLLAPSED by default: a native <details> (works without JS) whose summary is a compact text button
+       with an icon ("Ver imagen" / "Ocultar imagen"). The <img> is lazy, so a closed one is never downloaded. ---- */
+    .t-img-view { align-self: flex-start; max-width: 100%; }
+    .t-img-view > summary { list-style: none; gap: 8px; }
+    .t-img-view__icon { flex: none; width: 18px; height: 18px; }
+    .t-img-view:not([open]) .t-img-view__hide { display: none; }
+    .t-img-view[open] .t-img-view__show { display: none; }
+    .t-img-view[open] > summary { margin-bottom: 8px; }
+
+    /* Thumbnail when open: a link to the image URL. 96 px tall on a phone, 120 px from 768 px; never cropped. */
+    .t-thumb { margin: 0; width: max-content; max-width: 100%; }
+    .t-thumb__link {
+      display: inline-block; min-width: 44px; min-height: 44px; line-height: 0; overflow: clip; cursor: zoom-in;
+      border: 1px solid var(--g-line-strong); border-radius: var(--g-r-md); background: var(--g-solid);
+      box-shadow: var(--g-drop-sm);
+    }
+    .t-thumb__link:hover { box-shadow: var(--g-drop); }
+    .t-thumb__link:focus-visible { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+    .t-thumb__img { display: block; width: auto; height: auto; max-width: 100%; max-height: 96px; }
+    @media (min-width: 768px) { .t-thumb__img { max-height: 120px; } }
+
+    /* The card that receives a dragged file lights up. */
+    .t-item.is-drop-target { border-color: var(--g-accent-ink); box-shadow: inset 0 0 0 1.5px var(--g-accent-ink); background: var(--g-accent-tint); }
+
+    /* ---- Full-screen viewer: ONE native <dialog> per page, opened with showModal(). It fills the window on the kit's ground
+       token (dark in both themes), the image is scaled to fit (object-fit: contain), Esc and a click on the ground close it,
+       and the close button is a kit button on glass, so it keeps its contrast whatever the image is. ---- */
+    .t-lightbox {
+      position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: clip;
+      background: var(--g-ground); color: var(--g-ink);
+    }
+    .t-lightbox::backdrop { background: var(--g-ground); }
+    .t-lightbox__stage {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: calc(64px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+    .t-lightbox__img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+    .t-lightbox__bar {
+      position: absolute; z-index: var(--t-z-raised); display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0;
+      top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    }
+    .t-lightbox__title {
+      margin: 0; min-width: 0; padding: 8px 16px; border-radius: var(--g-r-pill); background: var(--g-glass-hi); color: var(--g-ink);
+      font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: var(--g-bevel), var(--g-drop-sm);
+    }
+    .t-lightbox__close { flex: none; min-width: var(--spacing-touch, 44px); min-height: var(--spacing-touch, 44px); gap: 8px; font-weight: 700; }
+    .t-lightbox__close:focus-visible { outline: 2px solid var(--g-ink); outline-offset: -5px; }
+    .t-lightbox__x { width: 18px; height: 18px; }
+    html:has(.t-lightbox[open]) { overflow: hidden; }
+    @media (prefers-reduced-motion: no-preference) {
+      .t-lightbox[open] { animation: t-lightbox-in var(--t-dur-enter) var(--g-ease-out, ease-out); }
+      @keyframes t-lightbox-in { from { opacity: 0; } to { opacity: 1; } }
+    }
+
+    /* ---- Drop zone: paste, drag or choose. The real <input type=file> sits invisibly over the label-button, like .t-radio,
+       so choosing a file works without JavaScript and the keyboard focus ring shows on the button. ---- */
+    .t-drop {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px;
+      border: 1.5px dashed var(--g-ink-faint); border-radius: var(--g-r-md); background: var(--g-glass-hi); color: var(--g-ink);
+    }
+    .t-drop:focus-visible { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+    .t-drop__icon { flex: none; width: 28px; height: 28px; color: var(--g-ink-soft); }
+    .t-drop__body { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .t-drop__text { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .t-drop__hint { margin: 0; color: var(--g-ink-soft); font-size: 13px; }
+    .t-drop__coarse { display: none; }
+    @media (pointer: coarse) { .t-drop__fine { display: none; } .t-drop__coarse { display: inline; } }
+
+    .t-drop__pick { position: relative; }
+    .t-drop__pick:has(input:focus-visible) { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+    .t-drop__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    @media (pointer: fine) { .t-drop .g-btn, .t-img-form .g-btn { min-height: 36px; } }
+
+    /* Dragging over: a solid accent outline and a tint, with the instruction changed. */
+    .t-drop.is-over { border-style: solid; border-color: var(--g-accent-ink); background: var(--g-accent-tint); }
+    .t-drop.is-error { border-style: solid; border-color: var(--g-crit); }
+
+    /* A file was chosen, pasted or dropped: a small preview with its name and size, and the way to take it back out. */
+    .t-drop.has-file { border-style: solid; border-color: var(--g-line-strong); }
+    .t-drop__preview { flex: none; line-height: 0; border: 1px solid var(--g-line-strong); border-radius: var(--g-r-md); overflow: clip; background: var(--g-solid); }
+    .t-drop__preview img { display: block; width: auto; height: auto; max-width: 88px; max-height: 56px; }
+    .t-drop__name { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+
+    /* ---- Add an image to an item that has none: a text control beside "Más", the zone opens under it. ---- */
+    .t-img-add { display: block; }
+    .t-img-add[open] { flex-basis: 100%; }
+    .t-img-add > summary { list-style: none; }
+    .t-img-form { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
+    .t-img-form .t-confirm__row { align-items: center; }
+
+    /* What only the script of T29 uses: the three sentences it un-hides (the server prints them `hidden`, and the plain
+       sentence "Elige una imagen de tu equipo." until then) and the state while a file is dragged over the zone. */
+    .t-drop__over { display: none; }
+    .t-drop.is-over .t-drop__over { display: inline; }
+    .t-drop.is-over .t-drop__fine,
+    .t-drop.is-over .t-drop__coarse,
+    .t-drop.is-over .t-drop__plain { display: none; }
+
+    /* The two views of the zone: the empty one shares the zone's flex row; the one with a file is its own row. */
+    .t-drop__empty { display: contents; }
+    .t-drop__file { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 12px; }
+    .t-drop__file .t-drop__body { flex: 1 1 0; }
+
+    /* ---- UX: trash icon, confirmation dialog, dates, folding cards and the corrections kanban (T-UX-1).
+       Tokens already in use only (no new color, no new opacity): the contrasts measured for --g-ink, --g-ink-soft, --g-crit
+       and --g-line on the kit surfaces hold. Controls are 44 px on touch and 36 px with a mouse, like .g-btn. ---- */
+    .t-icon { width: 18px; height: 18px; flex: none; }
+
+    /* The trash and the pencil: a square icon button. The danger ink is --g-crit, the one .t-danger already uses. */
+    .g-btn.t-trash,
+    .g-btn.t-icon-btn { min-width: var(--spacing-touch, 44px); min-height: var(--spacing-touch, 44px); padding: 0; gap: 0; }
+    .g-btn.t-trash { color: var(--g-crit); }
+    @media (hover: hover) and (pointer: fine) {
+        .g-btn.t-trash,
+        .g-btn.t-icon-btn { min-width: 36px; min-height: 36px; }
+    }
+    /* Opened (no JavaScript), the confirmation takes the whole row under the buttons, like "Más" does. */
+    .t-trash-wrap[open] { flex-basis: 100%; }
+    .t-trash-wrap > summary { list-style: none; }
+
+    /* The one confirmation dialog of the detail page: a solid panel (never glass over a moving page) on a scrim. */
+    .t-dialog {
+        inline-size: min(100% - 2rem, 420px); padding: 0; border: 1px solid var(--g-line-strong); border-radius: var(--g-r-lg);
+        background: var(--g-solid); color: var(--g-ink); box-shadow: var(--g-drop);
+    }
+    .t-dialog::backdrop { background: var(--g-ground); opacity: 0.72; }
+    .t-dialog__body { display: flex; flex-direction: column; gap: 12px; padding: 20px; margin: 0; }
+    .t-dialog__title { margin: 0; font-size: 17px; font-weight: 700; }
+    .t-dialog__text { margin: 0; font-size: 14px; color: var(--g-ink-soft); overflow-wrap: anywhere; }
+    .t-dialog__quote { margin: 0; padding: 12px 12px; border: 1px solid var(--g-line); border-radius: var(--g-r-md); font-size: 14px; overflow-wrap: anywhere; }
+    .t-dialog__row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .t-dialog__row .g-btn { flex: 1 1 130px; }
+    @media (prefers-reduced-motion: no-preference) {
+        .t-dialog[open] { animation: t-dialog-in var(--t-dur-enter) var(--g-ease-out, ease-out); }
+        @keyframes t-dialog-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    }
+
+    /* Dates of an item: two cells; the one a person may set is a compact date field with its own Guardar. */
+    .t-dates { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0; }
+    .t-date { display: flex; flex-direction: column; gap: 2px; min-width: 150px; flex: 1 1 150px; }
+    .t-date__label { font-size: 12px; font-weight: 700; color: var(--g-ink-soft); }
+    .t-date__value { display: flex; align-items: center; min-height: 36px; font-size: 14px; color: var(--g-ink); }
+    .t-date__form { display: flex; gap: 8px; align-items: center; margin: 0; }
+    .t-date__form .g-input { min-height: var(--spacing-touch, 44px); padding: 0 12px; font-size: 14px; width: 100%; min-width: 0; }
+    @media (hover: hover) and (pointer: fine) { .t-date__form .g-input { min-height: 36px; } }
+    .t-date__form .g-btn { white-space: nowrap; }
+
+    /* Folding cards (Resumen, Detalle, Módulos): the whole head is the summary; closed, one line of preview stays. */
+    .t-fold-card { padding: 0; }
+    .t-fold-card > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 16px; cursor: pointer; }
+    .t-fold-card > summary::-webkit-details-marker { display: none; }
+    .t-fold-card > summary:focus-visible { outline: 2px solid var(--g-ink); outline-offset: -4px; border-radius: var(--g-r-md); }
+    .t-fold-card__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--g-ink); }
+    .t-fold-card__peek { margin-left: auto; min-width: 0; font-size: 13px; color: var(--g-ink-soft); overflow-wrap: anywhere; text-align: right; }
+    .t-fold-card[open] > summary .t-fold-card__peek { display: none; }
+    .t-fold-card[open] > summary { border-bottom: 1px solid var(--g-line); }
+    .t-chev { width: 18px; height: 18px; flex: none; color: var(--g-ink); }
+    @media (prefers-reduced-motion: no-preference) { .t-chev { transition: transform var(--t-dur-micro) var(--g-ease-out, ease-out); } }
+    .t-fold-card[open] > summary .t-chev { transform: rotate(90deg); }
+    .t-fold-card__body { padding: 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .t-fold-card__body.t-facts--cols { display: block; }
+    /* From a 480 px wide card the facts take two columns: a container query in tracker-ventana.css (G0c). */
+
+    /* The module rows: name, count, and two icon buttons. */
+    .t-module .t-trash-wrap > summary,
+    .t-module .t-module__edit > summary { margin: 0; }
+
+    /* Lista | Tablero switch in the head of the corrections card. */
+    .t-view-switch { margin-left: auto; display: flex; gap: 8px; }
+    .t-view-switch .g-btn[aria-current='page'] { box-shadow: var(--g-bevel), var(--g-drop-sm), inset 0 0 0 1.5px var(--g-ink); font-weight: 700; }
+
+    /* The kanban of corrections: the apps board's grid and columns (.t-board, .t-col), a caption with the status of the
+       column, and cards that are moved by dragging (the same ghost and drop ring as the apps board). */
+    .t-col__state { margin: -4px 0 0; font-size: 12px; color: var(--g-ink-soft); }
+    .t-kcard { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--g-line); border-radius: var(--g-r-md); background: var(--g-solid); list-style: none; }
+    .t-kcard[data-move] { cursor: grab; touch-action: pan-y; user-select: none; }
+    .t-kcard .t-prose { overflow-wrap: anywhere; }
+    .t-kcard.is-dragging { opacity: 0.5; border-style: dashed; }
+    .t-kcard.is-moving { opacity: 0.6; }
+    @media (min-width: 1024px) {
+        /* The kanban needs the whole width: the corrections card goes first and alone, the other cards follow in one column. */
+        .t-detail-layout--board { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+        .t-detail-layout--board .t-detail-side { grid-column: 1; grid-row: 1; }
+        .t-detail-layout--board .t-detail-resumen { grid-column: 1; grid-row: 2; }
+        .t-detail-layout--board .t-detail-rest { grid-column: 1; grid-row: 3; }
+    }
+}

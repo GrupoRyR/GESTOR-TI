@@ -1,0 +1,794 @@
+/*
+ * Gestión IA screens B1 (Entregas), B2 (Entrega) and B4 (Roles del proyecto), and the sections island of the top bar
+ * (approved mockup v2 «Gestión IA», 2026-11-27, ported onto the Ventana look already in the Tracker).
+ *
+ * Loaded after tracker-ventana.css and BEFORE ventana.css, UNLAYERED, like tracker-ventana.css: rules beat ventana.css by
+ * specificity, never by order. G0c rules: spacing on the 4 px grid, controls sized by --spacing-touch (36 px with a mouse,
+ * 44 px on touch), layers from --t-z-*, tabular figures for numbers, container queries where a card changes its layout.
+ *
+ * CONTRAST. No new color or opacity: every surface is a Ventana one (--vd-back, --vd-back-solid, --vd-clear, the orange
+ * pill) and every text a kit ink (--g-ink, --g-ink-soft, --g-crit). The ratios are the ones measured for those pairs in
+ * tracker-ventana.css (text on the backing 9.66 / 7.61 light, 11.58 / 9.83 dark; crit on tint 5.18 / 5.72; secondary
+ * edge 3.36 / 4.71; orange pill text 5.94). Status words ride on the kit's .good / .warn / .crit pills, which carry text,
+ * so no state is told by color alone.
+ */
+
+/* ---------- Shared text ---------- */
+.t-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--g-ink-soft);
+}
+
+.t-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.t-h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+.t-code-ver {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--g-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.t-code-ver--lg {
+    font-size: inherit;
+}
+
+.t-sum {
+    margin: 0;
+    font-size: 14px;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+    max-inline-size: 75ch;
+}
+
+.t-sum--strong {
+    font-weight: 700;
+}
+
+.t-by2 {
+    margin: 0;
+    font-size: 12px;
+    color: var(--g-ink-soft);
+}
+
+.t-gap-top {
+    margin-top: 8px;
+}
+
+.t-ia-main .cifras,
+.t-isla-nav .cifras {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Compact secondary control: Ventana's pill on the backing, one step smaller; the height is the touch token. */
+.g-btn.t-sm {
+    min-height: var(--spacing-touch);
+    padding: 4px 16px;
+    font-size: 13px;
+}
+
+/* ---------- Top bar: the sections island ---------- */
+.t-isla-nav {
+    gap: 4px;
+}
+
+.t-navlink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--spacing-touch);
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--g-ink);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.t-navlink:focus-visible {
+    outline: 2px solid var(--g-ink);
+    outline-offset: 2px;
+}
+
+/* The current section without the orange (another primary action owns it on that screen): a 2 px ink edge. */
+.t-navlink[aria-current='page']:not(.vd-nav-activa) {
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+}
+
+/* Phones: the sections take their own row under the logo and the account, so the first row keeps fitting. */
+@media (max-width: 767.98px) {
+    .t-topnav:has(.t-isla-nav) {
+        flex-wrap: wrap;
+    }
+
+    .t-topnav .t-isla-nav {
+        order: 3;
+        flex: 1 1 100%;
+    }
+
+    .t-topnav .t-isla-nav .t-navlink {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    /* G4b: the owner's bar has a third entry («Mis pendientes»); one step smaller so the three fit one row at 375 px. */
+    .t-topnav .t-isla-nav:has(> .t-navlink:nth-child(3)) .t-navlink {
+        padding: 0 8px;
+        font-size: 13px;
+    }
+}
+
+/* ---------- Module head and tabs ---------- */
+.t-ia-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.t-ia-head__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.t-ia-head h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+.t-tabs,
+.t-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.t-filter .g-btn {
+    min-height: var(--spacing-touch);
+    padding: 4px 12px;
+    font-size: 13px;
+}
+
+/* A chosen tab or filter is not the screen's orange: a 2 px ink edge (ventana.md: «a checked radio card shows a 2 px ink
+   edge, not a tint»). */
+.t-tabs .g-btn[aria-current='page'],
+.t-filter .g-btn[aria-current='page'] {
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+    font-weight: 700;
+}
+
+/* A loose status line outside any card sits on the backing, never on the veil. */
+.t-ia-main > .t-flash {
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: 12px;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* A state with no tone is a neutral pill (ink on the backing, secondary edge) instead of Ventana's default orange one:
+   the orange stays for the one primary action of the screen. */
+.t-ia-main .g-pill:not(.good, .warn, .crit) {
+    color: var(--g-ink);
+    background: var(--vd-back);
+    border-color: var(--vd-edge);
+    box-shadow: none;
+}
+
+.vd-panel.t-pad {
+    padding: 12px 16px;
+}
+
+.t-empty-note {
+    margin: 16px;
+}
+
+/* ---------- B1 Entregas ---------- */
+.t-ia-main .t-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+}
+
+.t-ia-main .t-list > .vd-fila,
+.t-ia-main .t-list > .vd-cabecera {
+    border-bottom: 1px solid var(--g-line);
+}
+
+.t-ia-main .t-list > :last-child {
+    border-bottom: 0;
+}
+
+.t-ent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+    align-items: center;
+}
+
+.t-ent > .g-btn {
+    justify-self: start;
+}
+
+.t-ent__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.t-ent__proj {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+.t-ent .g-bar {
+    width: 100%;
+}
+
+.vd-cabecera.t-ent {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--g-ink-soft);
+}
+
+@media (max-width: 1023.98px) {
+    .t-ia-main .t-list > .vd-cabecera {
+        display: none;
+    }
+}
+
+@media (min-width: 1024px) {
+    .t-ent {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.4fr) auto;
+        gap: 8px 20px;
+        padding: 12px 20px;
+    }
+}
+
+/* ---------- B2 Entrega ---------- */
+.t-ent-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .t-ent-layout {
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    }
+}
+
+.t-ent-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.t-qa {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.t-role-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.t-role-block + .t-role-block {
+    margin-top: 12px;
+}
+
+.t-role-block__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 0 4px;
+}
+
+.t-chk {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    .t-chk {
+        padding: 12px 20px;
+    }
+}
+
+.t-reason {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--g-line-strong);
+    border-radius: var(--g-r-md);
+    font-size: 14px;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+.t-facts2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+}
+
+.t-facts2 div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.t-facts2 dd {
+    margin: 0;
+    font-size: 14px;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+/* Read-only card head without the orange square: the orange belongs to the one primary action. */
+.t-ia-main .g-card__head .g-mark {
+    display: none;
+}
+
+/* ---------- B4 Roles del proyecto ---------- */
+.t-proj-row {
+    align-items: flex-end;
+}
+
+.t-proj {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+.t-proj .g-select,
+.t-form-grid .g-input {
+    width: 100%;
+    min-height: var(--spacing-touch);
+}
+
+.t-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+@container (min-width: 560px) {
+    .t-form-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.t-fold-actions .t-add .t-comment-form {
+    container-type: inline-size;
+}
+
+.t-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: var(--spacing-touch);
+    font-size: 14px;
+    color: var(--g-ink);
+}
+
+.t-check input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+    accent-color: var(--g-ink);
+}
+
+.t-fold-card > summary .g-pill {
+    flex: none;
+}
+
+.t-fold-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.t-fold-actions > .t-add {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.t-fold-actions .t-role-del-wrap {
+    margin-left: auto;
+}
+
+.t-ia-head .t-add > summary,
+.t-fold-actions .t-add > summary {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+}
+
+.t-comment-form.vd-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 16px;
+}
+
+.t-ia-main .t-fold-card .t-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Ventana's automatic cell rule lists `summary`, so a <summary class="g-btn"> inside a clear container became a grey chip:
+   restored as a pill (the same fix as tracker-ventana.css, for the smaller buttons of this screen). */
+.t-ia-main .t-add > summary.g-btn.t-sm,
+.t-ia-main summary.g-btn.t-sm.t-role-del {
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: var(--vd-back);
+    box-shadow: var(--vd-hi), var(--vd-shadow-sm);
+}
+
+.t-ia-main summary.g-btn.t-sm.t-role-del {
+    gap: 8px;
+}
+
+.g-btn.t-role-del {
+    color: var(--g-crit);
+    border-color: var(--g-crit);
+}
+
+.t-member {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 12px;
+}
+
+.t-member__id {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.t-member__name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+.t-member__mail {
+    font-size: 13px;
+    color: var(--g-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.t-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--g-accent-tint);
+    color: var(--g-ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* «Añadir rol» is the one orange of B4. Ventana's cell rule restore (tracker-ventana.css «Disclosure buttons», 0,3,1) turned
+   the closed summary into the backing pill; the orange pill comes back while it is closed. Opened, the summary is the ink
+   pill (tracker-ventana.css «One orange per screen») and the form's submit takes the orange. Orange pill text #111214 on
+   #F26522 5.94:1, edge #A8441A 3.09:1 light (ventana.md). */
+.t-ia-head .t-add:not([open]) > summary.g-btn.g-btn--primary {
+    color: var(--vd-orange-ink);
+    background: var(--vd-orange);
+    border-color: var(--vd-orange-edge);
+    box-shadow: var(--vd-orange-shadow);
+}
+
+/* The project picker hugs its content (it stretched to fill the banner's height). */
+.t-ia-head > .t-proj-row {
+    flex: 0 0 auto;
+}
+
+/* A role card's head on a phone: the name may wrap, the «n personas» chip does not. */
+.t-ia-main .t-fold-card > summary .t-fold-card__title {
+    min-width: 0;
+}
+
+.t-ia-main .t-fold-card > summary .t-fold-card__peek {
+    flex: none;
+    white-space: nowrap;
+}
+
+/* The picker and «Ver roles» share one line from 480 px: as a wrapping row the banner sized it as two lines (an empty band
+   above «Proyecto»). */
+@media (min-width: 480px) {
+    .t-ia-head > .t-proj-row {
+        flex-wrap: nowrap;
+    }
+}
+
+/* ---------- B3 Solicitudes (G3) ----------
+ * Same surfaces and inks as B1 (ratios above): one frosted row per request, its pills, the owner's actions as secondary
+ * pills (the bar's «Gestión IA» entry is the one orange). The thread and steps reuse the panel's rules
+ * (gestion-ia-panel.css, same tokens). */
+.t-req-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.t-req-app {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.t-req-app .g-input {
+    width: auto;
+    min-width: 12rem;
+    min-height: var(--spacing-touch);
+}
+
+.t-req--b3 {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+}
+
+.t-ms {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--g-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+/* The Microsoft mark next to «Entraste con Microsoft como …»: icon size, never stretched by the row. */
+.t-ms .t-icon-sm {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.t-req-detail {
+    display: grid;
+    gap: 16px;
+}
+
+@media (min-width: 1024px) {
+    .t-req-detail {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .t-req-detail > :last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+.t-req-history__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 8px 16px;
+}
+
+/* ---------- G4b Mis pendientes (owner only) ----------
+ * Same surfaces and inks as B1-B3 (ratios in this file's header): one card per project, one frosted row per task, the
+ * level as a neutral pill (text says the level, never color alone), the steps in a disclosure. No new color or opacity.
+ * The one orange is the confirm button of the page's dialog («Marcar como hecha»); «Hecho» and the bar entry are not
+ * orange. A step keeps its line breaks (pre-wrap) and long words or commands wrap (overflow-wrap: anywhere). */
+.t-task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 16px;
+    padding: 12px 16px;
+}
+
+.t-task__main {
+    display: flex;
+    flex: 1 1 260px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.t-task__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+.t-task__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 0;
+}
+
+.t-task__min {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--g-ink-soft);
+}
+
+.t-task__unblocks {
+    overflow-wrap: anywhere;
+}
+
+/* «Hecho» sits at the end of the row's first line; opened without JavaScript, its confirmation takes the whole row. */
+.t-task__done {
+    flex: none;
+    order: 2;
+}
+
+.t-task__done[open] {
+    flex-basis: 100%;
+    order: 4;
+}
+
+.t-task__done > summary.g-btn {
+    gap: 8px;
+}
+
+.t-task__check,
+.t-task__chev {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+/* The steps disclosure takes its own full-width line under the title. */
+.t-task__steps {
+    flex: 1 1 100%;
+    order: 3;
+    min-width: 0;
+}
+
+.t-task__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--spacing-touch);
+    padding: 0 8px 0 4px;
+    border-radius: var(--g-r-md);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--g-ink);
+    cursor: pointer;
+    list-style: none;
+}
+
+.t-task__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.t-task__toggle:focus-visible {
+    outline: 2px solid var(--g-ink);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .t-task__chev {
+        transition: transform var(--g-dur-quick, 160ms) var(--g-ease-out, ease-out);
+    }
+}
+
+.t-task__steps[open] .t-task__chev {
+    transform: rotate(90deg);
+}
+
+.t-task__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 8px 0 4px;
+}
+
+.t-task__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 24px;
+    list-style: decimal;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--g-ink);
+}
+
+.t-task__list ::marker {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--g-ink-soft);
+}
+
+.t-task__step {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.t-task__why {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--g-line);
+    font-size: 13px;
+    color: var(--g-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.t-task__why strong {
+    color: var(--g-ink);
+}
+
+/* Phones: «Hecho» drops under the title, full width, so it is an easy thumb target. */
+@media (max-width: 479.98px) {
+    .t-task__done {
+        flex-basis: 100%;
+        order: 4;
+    }
+
+    .t-task__done > summary.g-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

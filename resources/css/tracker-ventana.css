@@ -1,0 +1,509 @@
+/*
+ * Tracker on the Ventana theme (glass-segurex v2.0-draft, references/ventana.md; approved mockup «Gestión IA» v2,
+ * 2026-11-27). Loaded after tracker.css and BEFORE ventana.css, UNLAYERED: every rule here beats ventana.css by
+ * specificity, never by order (the mockup's mock.css worked the same way). Colors only from --g-* and --vd-* tokens.
+ *
+ * CONTRAST. This file adds no new opacity or color: every surface is one of Ventana's (--vd-back, --vd-back-solid,
+ * --vd-clear, the orange pill) or a kit token (--g-*). Ratios (WCAG 2.x, worst pixel through the real filter, text halo
+ * NOT counted), from ventana.css / ventana.md, measured in Pedidos on 2026-11-26 on the same Segurex photo and veil:
+ *   text on the backing          light ink / soft / faint 9.66 / 7.61 / 5.70 · dark 11.58 / 9.83 / 9.12
+ *   neutral screens (4 photos)   light 9.66 / 7.61 / 5.70 · dark 10.88 / 9.24 / 8.57
+ *   ink 7 % tint (header rows)   soft 6.68 light, 7.98 dark
+ *   orange pill text             #111214 on #F26522 5.94 (both themes); orange edge #A8441A vs backing 3.09 light
+ *   status ink (crit) on tint    5.18 light, 5.72 dark (the danger buttons and the session notice)
+ *   edges                        field 3.83 / 5.28; secondary button (ink 55 %) 3.36 / 4.71; focus ring 3.74 / 9.36
+ *   solid backing (sin GPU)      light 14.13 / 11.13 / 8.33
+ * Re-measured in the Tracker on 2026-11-27 (G0): every visible text node of the portfolio list and board, an app's detail,
+ * the edit form, Usuarios (admin), the sign-in and the 404, Segurex brand and neutral, 1440x900 and 375x812, light and
+ * dark, reduced motion, Chromium. Method: the page screenshotted with every text, image and icon made transparent (so the
+ * real backdrop-filter, photo and veil stay), then each text's ink against the pixel of its own box closest to it in
+ * luminance (worst pixel, no halo). Lowest ratio per screen (light / dark):
+ *   list 6.21 / 6.21 (orange pill text)        detail 5.54 / 6.21 (column counter / orange pill)
+ *   board 4.93 / 6.21 (column counter, light)  Usuarios 5.14 / 6.21 (admin menu link / orange pill)
+ *   sign-in 8.26 / 11.02                       404 8.26 / 8.18                edit form 6.10 / 9.05
+ *   375 px is never lower than 1440 px. 0 texts below 4.5:1 (one label under the sticky save bar of the phone form is
+ *   covered, not shown, and was excluded).
+ */
+
+/* Native controls and scrollbars follow the scene. */
+:root {
+    color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        color-scheme: dark;
+    }
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
+}
+
+/* ---------- Top bar: transparent, content in islands; NOT pinned ----------
+   Ventana's bar is transparent, so pinned it would let the page scroll between its islands (the approved mockup unpins it at
+   every width). */
+.g-topbar.g-topbar {
+    position: static;
+}
+
+.t-topnav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    width: 100%;
+}
+
+.t-isla {
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 8px;
+}
+
+.t-isla-logo {
+    color: var(--g-ink);
+    text-decoration: none;
+}
+
+.t-isla-logo .vd-placa {
+    min-height: 36px;
+}
+
+.t-topnav__app {
+    padding-right: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+.t-topnav__right {
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* The account and theme menus open under the right edge of their island (anchored to the island, not to the narrow
+   button, so on a 375 px phone the account menu no longer runs off the left edge). */
+.t-topnav__right {
+    position: relative;
+}
+
+.t-topnav__right > details {
+    position: static;
+}
+
+/* A blur inside the island cannot reach the page (the island's own backdrop-filter is the backdrop root), so the open
+   menus would show the page sharp through a .62 backing. They take the solid backing instead: light ink / soft 14.13 /
+   11.13, dark ink on rgb(40 40 44 / .95) above 12 (ventana.md, «Solid backing»). */
+.vd-isla .g-pop {
+    background: var(--vd-back-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px var(--vd-back-line), var(--vd-plate-shadow);
+}
+
+/* ---------- One orange per screen ----------
+   Ventana paints every .g-btn--primary orange. The Tracker marks the main action of each form as primary, so a screen had up
+   to six. The orange stays on the page-level action (Nueva aplicación, Editar, Guardar cambios / Crear aplicación, the admin
+   create buttons); a primary inside a card, inside the search sheet, or the summary of an opened add-disclosure (its submit
+   takes the orange) is the secondary pill in bold with a full-ink edge: ink vs the backing is the backing's own ratio
+   (>= 9.66 light, 11.58 dark), above 3:1 for an edge. */
+:is(.g-card, .t-controls, .t-dialog) .g-btn.g-btn--primary,
+.t-add[open] > summary.g-btn.g-btn--primary {
+    color: var(--g-ink);
+    font-weight: 700;
+    background: var(--vd-back);
+    border-color: var(--g-ink);
+    box-shadow: var(--vd-hi), var(--vd-shadow-sm);
+}
+
+@media (hover: hover) {
+    :is(.g-card, .t-controls, .t-dialog) .g-btn.g-btn--primary:hover:not(:disabled, [aria-disabled='true']),
+    .t-add[open] > summary.g-btn.g-btn--primary:hover {
+        box-shadow: var(--vd-hi), var(--vd-shadow-hover);
+    }
+}
+
+/* The segmented view switch (Lista / Tablero) and the theme choice are not the screen's action: the chosen option is a 2 px ink edge, as a checked
+   radio card in ventana.md, not the orange pill. */
+.g-seg.t-seg :is(a[aria-current='page'], button[aria-pressed='true']),
+.vd-isla .g-seg button[aria-pressed='true'] {
+    color: var(--g-ink);
+    font-weight: 700;
+    background: var(--vd-back);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+}
+
+/* A status pill with no tone is a neutral pill (ink on the backing, secondary edge), not a second orange. */
+.g-pill:not(.good, .warn, .crit) {
+    color: var(--g-ink);
+    background: var(--vd-back);
+    border-color: var(--vd-edge);
+    box-shadow: none;
+}
+
+/* Orange fills without a border are not allowed: the card-head square goes, the progress fill takes the ink. */
+.g-card__head .g-mark {
+    display: none;
+}
+
+.g-bar > i {
+    background: var(--g-ink);
+}
+
+/* ---------- Danger ink restored ----------
+   tracker.css lives in @layer components, so Ventana's unlayered pill wiped the red of these buttons. Status ink and edge on
+   the backing: crit text >= 5.18 light / 5.72 dark (ventana.md), edge well above 3:1 in both scenes. */
+.g-btn.t-danger,
+.g-btn.t-trash {
+    color: var(--g-crit);
+    border-color: var(--g-crit);
+}
+
+/* ---------- Disclosure buttons ----------
+   Ventana's automatic cell rule lists `summary`, so a <summary class="g-btn"> inside a clear container became a grey chip
+   (0,2,0 beats .g-btn--primary). Restored to the pill. */
+:is(.g-card, .g-banner, .g-tile) summary.g-btn.g-btn {
+    width: auto;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: var(--vd-back);
+    box-shadow: var(--vd-hi), var(--vd-shadow-sm);
+}
+
+/* The one-line preview of a closed folding card is text in a clear container's head: its own backing chip. */
+.t-fold-card > summary .t-fold-card__peek {
+    padding: 0.2rem 0.6rem;
+    border-radius: 10px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* ---------- Dialogs ----------
+   Tailwind's preflight `margin: 0` also removes the user agent's `margin: auto` that centres a modal <dialog>: .t-dialog
+   opened at the top left. Centred again. */
+.t-dialog {
+    margin: auto;
+}
+
+/* ---------- Loose status lines ----------
+   A message outside any card sits on the backing, never on the veil. */
+.t-flash.t-flash {
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* ---------- Sheets that fill their column ----------
+   Ventana's title sheet hugs its text (width: fit-content). The Tracker's working sheets (the search and filters, the form,
+   the admin panel and menu, the board columns) are full-width blocks, as .vd-ancho does. */
+.g-sheet:is(.t-controls, .t-form-sheet, .a-panel, .a-nav, .t-col) {
+    width: auto;
+}
+
+/* ---------- Phone row cards keep their data marks ----------
+   Below 1024 px ventana.css clears every background inside a .vd-fila card with !important (no backing on a backing). That
+   also erased the progress bar (track and fill) and the company tag's tint: restored, same kit tokens as before. */
+@media (max-width: 1023.98px) {
+    .vd-fila .g-bar.g-bar {
+        background: var(--g-track) !important;
+    }
+
+    .vd-fila .g-bar.g-bar > i {
+        background: var(--g-ink) !important;
+    }
+
+    .vd-fila .t-tag.t-tag {
+        background: var(--g-accent-tint) !important;
+    }
+}
+
+/* ==========================================================================
+   G0b user experience pass (2026-11-27). Layout, spacing and grouping only: no new color or opacity, every value below is
+   an existing kit or Ventana token, so the contrast measured in G0 holds.
+   ========================================================================== */
+
+/* ---------- Search and filters: one toolbar ----------
+   The search box, Buscar, Filtros and the Lista / Tablero switch share one row (8 px gap) and wrap on a phone; the active
+   filter chips, the count and the drag hint take full rows under it. Before, Filtros sat alone on a second row and the switch
+   floated at the far end of a third, with the count far below. */
+.t-controls.t-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.t-controls > .t-search {
+    flex: 1 1 28rem;
+}
+
+.t-controls > .t-bar {
+    flex: 0 1 auto;
+    margin-left: auto;
+}
+
+.t-controls > .t-bar:has(.t-chips),
+.t-controls > p {
+    flex-basis: 100%;
+}
+
+.t-filters-fold:not([open]) {
+    flex-basis: auto;
+}
+
+/* ---------- Detail header: the title, its status and its action on one line ---------- */
+.t-detail-head .t-app__tags {
+    gap: 8px;
+}
+
+/* ---------- Corrections: the Lista / Tablero switch is the same segmented control as the portfolio's ---------- */
+.t-view-switch.g-seg {
+    gap: 0;
+}
+
+/* ---------- Correction actions: destructive apart ----------
+   Marcar completada, Imagen and Agregar imagen stay together; the trash goes to the end of the row, away from the primary.
+   Opened, it takes its own row (tracker.css). */
+.t-correction__actions {
+    align-items: center;
+}
+
+.t-correction__actions > .t-trash-wrap:not([open]) {
+    margin-left: auto;
+}
+
+/* ---------- Create buttons of the admin lists ----------
+   A <summary> is a block: the folded «Crear …» pill stretched across the whole card. It hugs its text now. */
+.t-add > summary.g-btn {
+    width: fit-content;
+}
+
+/* ---------- Top bar on a phone: one row ----------
+   On a 375 px screen the logo island and the account island did not fit side by side, so the account and theme buttons took a
+   second row of their own. Below 480 px the logos are a step smaller (fixed heights, width auto) and the islands closer. */
+@media (max-width: 479.98px) {
+    .t-topnav {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    .t-isla {
+        gap: 8px;
+        padding-inline: 8px;
+    }
+
+    .t-isla-logo img.h-9 {
+        height: 28px;
+    }
+
+    .t-isla-logo .vd-placa {
+        min-height: 30px;
+        padding-inline: 0.5rem;
+    }
+
+    .t-isla-logo .vd-placa img,
+    .t-isla-logo .t-plate img {
+        height: 16px;
+    }
+}
+
+/* Phones: the box takes the whole first row, Buscar and Filtros the second (side by side), and the Lista / Tablero switch the
+   third at full width with two equal halves, so no control floats alone at the far end of a row. */
+@media (max-width: 639.98px) {
+    .t-search > .t-search__q,
+    .t-controls > .t-bar {
+        flex-basis: 100%;
+    }
+
+    .t-controls > .t-bar .t-bar__view {
+        flex: 1 1 100%;
+    }
+
+    .t-controls > .t-bar .g-seg.t-seg {
+        display: flex;
+    }
+
+    .t-controls > .t-bar .g-seg.t-seg > a {
+        flex: 1 1 0;
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+/* ---------- Admin facts: labels and values share edges ----------
+   Each label sat on its own line height next to a larger value, so «Correo», «Empresa» and «Identidades» floated above their
+   values and the values started at different x. Now one baseline per pair and one label column when the item has room (G0c, below). */
+.a-facts > div {
+    align-items: baseline;
+}
+
+.a-search {
+    gap: 8px;
+}
+
+/* ==========================================================================
+   G0c front-end polish (2026-11-27): Modern Web Guidance (CSS technique) and Astryx (design conventions) as checklists.
+   Layout, sizing, states and technique only: no new color or opacity, so the contrast measured in G0 holds. Where a rule
+   clashes with the glass-segurex kit, the kit wins (the clashes are listed in the G0c report).
+   ========================================================================== */
+
+/* ---------- Scales ----------
+   One stacking scale for the Tracker's own layers: base < raised (inside a component) < sticky (the phone save bar) <
+   overlay (the drag ghost). The kit's own values (top bar 30, menus 40) are left as the kit sets them. Dialogs and the
+   lightbox live in the top layer and need none.
+   Motion: about 175 ms for a micro-interaction, about 410 ms to enter or leave; nothing under reduced motion (every
+   animation in tracker.css sits in a prefers-reduced-motion: no-preference block). Both under the kit's 800 ms cap. */
+:root {
+    --t-z-raised: 1;
+    --t-z-sticky: 20;
+    --t-z-drag: 60;
+    --t-dur-micro: 175ms;
+    --t-dur-enter: 410ms;
+}
+
+/* The page never jumps sideways when it becomes scrollable (or when the lightbox locks the scroll). */
+html {
+    scrollbar-gutter: stable;
+}
+
+/* ---------- Control size by pointer ----------
+   44 px on touch (the kit's value), 36 px with a mouse (the user's rule, Astryx «large» control). Every kit and Tracker
+   control reads --spacing-touch, so one token switches them all. */
+@media (hover: hover) and (pointer: fine) {
+    :root {
+        --spacing-touch: 36px;
+    }
+}
+
+/* ---------- Spacing grows with the grouping level ----------
+   Label and field 4 px < fields of a group 16 px < groups of a form 32 px; the legend sits 8 px above its first field. */
+.t-form {
+    gap: 32px;
+}
+
+.t-form__group {
+    gap: 16px;
+}
+
+.t-form__legend {
+    margin-bottom: 8px;
+}
+
+/* ---------- Alignment that never pushes content out of reach ----------
+   `safe center` falls back to start when a row is narrower than its content, so nothing is cut at the start edge. Long
+   text in a flex row may shrink. */
+.t-topnav,
+.t-isla,
+.t-search,
+.t-bar,
+.t-app__tags,
+.t-correction__actions,
+.t-detail-head {
+    align-items: safe center;
+}
+
+.t-search__q,
+.t-bar .t-chips,
+.t-topnav__app {
+    min-inline-size: 0;
+}
+
+/* ---------- Line length ----------
+   Running text stops near 75 characters (the admin notes ran to about 140 at 1440 px). */
+p.t-count,
+.t-prose,
+.t-dialog__text {
+    max-inline-size: 75ch;
+}
+
+/* ---------- Figures ----------
+   Numbers that sit in columns or change in place use tabular figures. */
+.t-count,
+.t-badge,
+.t-by,
+.t-date,
+.t-app__code,
+.t-app__progress,
+.t-col__head,
+.g-tile,
+.g-pill,
+time {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Components sized by their own width (container queries) ----------
+   The detail cards and columns, the kanban columns and the admin items change with the width they get, not with the
+   window: at 1024-1279 px the detail side column is only about 480 px wide. */
+.t-detail-layout > *,
+.t-col,
+.a-item__main {
+    container-type: inline-size;
+}
+
+.t-fold-card__body.t-facts--cols {
+    display: block;
+}
+
+@container (min-width: 480px) {
+    .t-fold-card__body.t-facts--cols {
+        display: grid;
+    }
+}
+
+/* The admin facts take one label column when their own box has room (G0b used the window width). */
+.a-facts > div {
+    display: flex;
+}
+
+@container (min-width: 520px) {
+    .a-facts > div {
+        display: grid;
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        gap: 2px 12px;
+    }
+}
+
+/* ---------- Nested radius ----------
+   A card inside a padded column takes the column's radius minus its padding (14 - 12), floored at 4 px, so its corners
+   never look rounder than the column's. */
+.t-col :is(.t-kcard, .t-app) {
+    border-radius: max(4px, 14px - 12px);
+}
+
+/* ---------- Loading state ----------
+   While a form is on its way (resources/js/header.js marks it aria-busy and its button data-busy), the button shows the
+   progress cursor. Nothing changes size, so there is no layout shift. */
+form[aria-busy='true'] [data-busy] {
+    cursor: progress;
+}
+
+/* ---------- Square icon buttons stay square ----------
+   The disclosure-button restore above gives every <summary class="g-btn"> in a clear container 9 px 16 px of padding, so
+   the trash and the pencil grew to 38 x 50 px. They keep the touch token on both sides and no padding. */
+:is(.g-card, .g-banner, .g-tile) summary.g-btn.g-btn:is(.t-trash, .t-icon-btn) {
+    min-inline-size: var(--spacing-touch, 44px);
+    min-block-size: var(--spacing-touch, 44px);
+    padding: 0;
+}
+
+/* The account button is the avatar alone: it follows the control size (36 px with a mouse, 44 px on touch) instead of a
+   fixed 36 px circle plus padding (46 px). */
+.t-topnav__right > details > summary.g-btn {
+    min-inline-size: var(--spacing-touch, 44px);
+    min-block-size: var(--spacing-touch, 44px);
+    padding: 1px;
+}
+
+/* The circle: the control size minus the 1 px border and the 1 px padding on each side. */
+.t-topnav__right > details > summary.g-btn > span[aria-hidden='true'] {
+    inline-size: calc(var(--spacing-touch, 44px) - 4px);
+    block-size: calc(var(--spacing-touch, 44px) - 4px);
+}

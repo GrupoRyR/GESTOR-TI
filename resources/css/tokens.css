@@ -1,0 +1,276 @@
+/* marca-ryr tokens: one file for Segurex, SDC (derivados) and neutral.
+   Merges the frontend-marca-sgx-sydc-v2 colors (measured AA) with the
+   liquid-glass-ryr data-brand values. data-brand on <html>:
+     segurex | derivados | neutral (no attribute = neutral).
+   Neutral is the default: signed-out screens, errors and the Consolidado never
+   turn orange. Dark values are their own, not inverted. The anti-flash script
+   and theme-toggle.js set data-theme="light|dark"; without it the system decides.
+   Each dark block repeats every token so light company values never outrank
+   dark ones. Contrasts: WCAG 2.x, listed in references/catalogo.md.
+   Non-glass pages: body { background: var(--bg); color: var(--brand-text);
+   font: 15px/1.5 var(--font); } */
+
+:root {
+  --font-sans: Helvetica, Arial, "Helvetica Neue", sans-serif;
+  --font: var(--font-sans);
+  --spacing-touch: 44px;
+}
+
+/* ---------- neutral ---------- */
+:root {
+  --bg: #F5F5F2;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0EC;
+  --line: #E5E5E0;
+  --fg: #17191C;
+  --muted: #5E6168;
+  --brand-accent: #5E6168;
+  --brand-button: #17191C;
+  --brand-button-fg: #FFFFFF;
+  --brand-ink: #17191C;
+  --brand-text: #45484E;
+  --brand-tint: #F0F0EC;
+  --brand-head: #17191C;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #17191C;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #1D7A46;
+  --good-bg: #E5F3EB;
+  --warn: #925600;
+  --warn-bg: #FBEFD9;
+  --bad: #B42318;
+  --bad-bg: #FDE7E4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:where([data-theme='light'])) {
+    --bg: #121315;
+    --surface: #1C1D20;
+    --surface-2: #26272B;
+    --line: rgb(255 255 255 / 0.1);
+    --fg: #F2F2EF;
+    --muted: #A3A6AD;
+    --brand-accent: #A3A6AD;
+    --brand-button: #F2F2EF;
+    --brand-button-fg: #17191C;
+    --brand-ink: #F2F2EF;
+    --brand-text: #C9CBD0;
+    --brand-tint: #2C2E33;
+    --brand-head: #26272B;
+    --brand-head-fg: #FFFFFF;
+    --brand-head-muted: rgb(255 255 255 / 0.82);
+    --brand-head-line: rgb(255 255 255 / 0.18);
+    --brand-switch-ink: #17191C;
+    --brand-switch-track: rgb(255 255 255 / 0.12);
+    --brand-plate: #FFFFFF;
+    --good: #52C48C;
+    --good-bg: rgb(82 196 140 / 0.14);
+    --warn: #F2B24F;
+    --warn-bg: rgb(242 178 79 / 0.14);
+    --bad: #F8857B;
+    --bad-bg: rgb(248 133 123 / 0.14);
+  }
+}
+:root:where([data-theme='dark']) {
+  --bg: #121315;
+  --surface: #1C1D20;
+  --surface-2: #26272B;
+  --line: rgb(255 255 255 / 0.1);
+  --fg: #F2F2EF;
+  --muted: #A3A6AD;
+  --brand-accent: #A3A6AD;
+  --brand-button: #F2F2EF;
+  --brand-button-fg: #17191C;
+  --brand-ink: #F2F2EF;
+  --brand-text: #C9CBD0;
+  --brand-tint: #2C2E33;
+  --brand-head: #26272B;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #17191C;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #52C48C;
+  --good-bg: rgb(82 196 140 / 0.14);
+  --warn: #F2B24F;
+  --warn-bg: rgb(242 178 79 / 0.14);
+  --bad: #F8857B;
+  --bad-bg: rgb(248 133 123 / 0.14);
+}
+
+/* ---------- segurex ---------- */
+:root[data-brand='segurex'] {
+  --bg: #F5F4F3;
+  --surface: #FFFFFF;
+  --surface-2: #F0EEEC;
+  --line: #E3E0DD;
+  --fg: #2F3032;
+  --muted: #6A6B6E;
+  --brand-accent: #F26522;
+  --brand-button: #C6531C;
+  --brand-button-fg: #FFFFFF;
+  --brand-ink: #943E15;
+  --brand-text: #58595B;
+  --brand-tint: #FCEDE4;
+  --brand-head: #58595B;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #58595B;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #1D7A46;
+  --good-bg: #E5F3EB;
+  --warn: #925600;
+  --warn-bg: #FBEFD9;
+  --bad: #B42318;
+  --bad-bg: #FDE7E4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-brand='segurex']:not(:where([data-theme='light'])) {
+    --bg: #141518;
+    --surface: #1C1D20;
+    --surface-2: #25272B;
+    --line: rgb(255 255 255 / 0.1);
+    --fg: #EDEDEE;
+    --muted: #A8A9AA;
+    --brand-accent: #F26522;
+    --brand-button: #C6531C;
+    --brand-button-fg: #FFFFFF;
+    --brand-ink: #F26522;
+    --brand-text: #CACBCD;
+    --brand-tint: rgb(242 101 34 / 0.10);
+    --brand-head: #2B2C2F;
+    --brand-head-fg: #FFFFFF;
+    --brand-head-muted: rgb(255 255 255 / 0.82);
+    --brand-head-line: rgb(255 255 255 / 0.18);
+    --brand-switch-ink: #1C1D20;
+    --brand-switch-track: rgb(255 255 255 / 0.12);
+    --brand-plate: #FFFFFF;
+    --good: #52C48C;
+    --good-bg: rgb(82 196 140 / 0.14);
+    --warn: #F2B24F;
+    --warn-bg: rgb(242 178 79 / 0.14);
+    --bad: #F8857B;
+    --bad-bg: rgb(248 133 123 / 0.14);
+  }
+}
+:root[data-brand='segurex']:where([data-theme='dark']) {
+  --bg: #141518;
+  --surface: #1C1D20;
+  --surface-2: #25272B;
+  --line: rgb(255 255 255 / 0.1);
+  --fg: #EDEDEE;
+  --muted: #A8A9AA;
+  --brand-accent: #F26522;
+  --brand-button: #C6531C;
+  --brand-button-fg: #FFFFFF;
+  --brand-ink: #F26522;
+  --brand-text: #CACBCD;
+  --brand-tint: rgb(242 101 34 / 0.10);
+  --brand-head: #2B2C2F;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #1C1D20;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #52C48C;
+  --good-bg: rgb(82 196 140 / 0.14);
+  --warn: #F2B24F;
+  --warn-bg: rgb(242 178 79 / 0.14);
+  --bad: #F8857B;
+  --bad-bg: rgb(248 133 123 / 0.14);
+}
+
+/* ---------- derivados ---------- */
+:root[data-brand='derivados'] {
+  --bg: #F2F5F8;
+  --surface: #FFFFFF;
+  --surface-2: #EBF0F5;
+  --line: #D9E1EA;
+  --fg: #052C4D;
+  --muted: #4A6580;
+  --brand-accent: #0B5FA5;
+  --brand-button: #0B5FA5;
+  --brand-button-fg: #FFFFFF;
+  --brand-ink: #073B66;
+  --brand-text: #073B66;
+  --brand-tint: #E5EEF7;
+  --brand-head: #073B66;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #073B66;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #1D7A46;
+  --good-bg: #E5F3EB;
+  --warn: #925600;
+  --warn-bg: #FBEFD9;
+  --bad: #B42318;
+  --bad-bg: #FDE7E4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-brand='derivados']:not(:where([data-theme='light'])) {
+    --bg: #141518;
+    --surface: #1C1D20;
+    --surface-2: #25272B;
+    --line: rgb(255 255 255 / 0.1);
+    --fg: #EDEDEE;
+    --muted: #A8A9AA;
+    --brand-accent: #5E9AD0;
+    --brand-button: #0B5FA5;
+    --brand-button-fg: #FFFFFF;
+    --brand-ink: #5E9AD0;
+    --brand-text: #CACBCD;
+    --brand-tint: rgb(94 154 208 / 0.11);
+    --brand-head: #0A2540;
+    --brand-head-fg: #FFFFFF;
+    --brand-head-muted: rgb(255 255 255 / 0.82);
+    --brand-head-line: rgb(255 255 255 / 0.18);
+    --brand-switch-ink: #0A2540;
+    --brand-switch-track: rgb(255 255 255 / 0.12);
+    --brand-plate: #FFFFFF;
+    --good: #52C48C;
+    --good-bg: rgb(82 196 140 / 0.14);
+    --warn: #F2B24F;
+    --warn-bg: rgb(242 178 79 / 0.14);
+    --bad: #F8857B;
+    --bad-bg: rgb(248 133 123 / 0.14);
+  }
+}
+:root[data-brand='derivados']:where([data-theme='dark']) {
+  --bg: #141518;
+  --surface: #1C1D20;
+  --surface-2: #25272B;
+  --line: rgb(255 255 255 / 0.1);
+  --fg: #EDEDEE;
+  --muted: #A8A9AA;
+  --brand-accent: #5E9AD0;
+  --brand-button: #0B5FA5;
+  --brand-button-fg: #FFFFFF;
+  --brand-ink: #5E9AD0;
+  --brand-text: #CACBCD;
+  --brand-tint: rgb(94 154 208 / 0.11);
+  --brand-head: #0A2540;
+  --brand-head-fg: #FFFFFF;
+  --brand-head-muted: rgb(255 255 255 / 0.82);
+  --brand-head-line: rgb(255 255 255 / 0.18);
+  --brand-switch-ink: #0A2540;
+  --brand-switch-track: rgb(255 255 255 / 0.12);
+  --brand-plate: #FFFFFF;
+  --good: #52C48C;
+  --good-bg: rgb(82 196 140 / 0.14);
+  --warn: #F2B24F;
+  --warn-bg: rgb(242 178 79 / 0.14);
+  --bad: #F8857B;
+  --bad-bg: rgb(248 133 123 / 0.14);
+}
+

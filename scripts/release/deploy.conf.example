@@ -1,0 +1,28 @@
+# Local deployment settings for scripts/release/deploy.sh and rollback.sh.
+#
+# Copy this file to scripts/release/deploy.conf (git-ignored, never commit it) and replace every value.
+# No secrets belong here: ssh uses your key (ssh-agent or ~/.ssh/config), and the database and Microsoft secrets
+# stay in the .env on the server. Plain KEY=VALUE lines; the file is read as text, never executed.
+# The same names can be given as environment variables instead (the environment wins over this file).
+#
+# While any value still looks like a placeholder (it contains <, > or words such as example or changeme),
+# `deploy.sh --execute` refuses to start.
+
+# An ssh alias from ~/.ssh/config (recommended) or [user@]host. Key authentication only; the script uses BatchMode.
+# Connect once by hand first so the host key is accepted.
+SSH_TARGET=<ssh-alias>
+
+# Application folder on the server: absolute (/home/<cpanel-user>/<app-folder>) or relative to the home directory.
+# It holds releases/, shared/, backups/, incoming/ and the `current` symlink. Letters, digits, . _ - and / only, and NOT inside
+# public_html, www, public or htdocs (backups and storage would become reachable from the web).
+REMOTE_BASE=/home/<cpanel-user>/<app-folder>
+
+# PHP 8.3 binary on the server. On cPanel with EasyApache this is usually /usr/local/bin/ea-php83, but verify it on
+# your host (see docs/DEPLOY.md, "PHP binary"). Use the same binary as in the cron lines.
+PHP_BIN=/usr/local/bin/<ea-php83-or-your-binary>
+
+# How many releases to keep on the server (2 to 50). The newest are kept; the current one is never removed.
+KEEP_RELEASES=5
+
+# https URL that must answer HTTP 200 after the switch (the framework health route is /up).
+HEALTH_URL=https://<app-host>/up

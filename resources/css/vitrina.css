@@ -1,0 +1,213 @@
+/*
+ * marca-ryr asset: the sign-in «Vitrina» and .g-btn--ink. Taken on 2026-11-04
+ * from Portal RYR feat/glass-8-login (resources/css/app.css, section "Sign-in
+ * Vitrina") and improved on 2026-11-09: the glass comes back when the photos
+ * rest (see «Glass comes back» below). Import it after glass.css. Needs
+ * Tailwind v4 (two dark-variant blocks) like glass.css, or expand them
+ * by hand (references/layout-snippets.md section 3). The photo URLs point to
+ * /images/glass/: copy assets/fotos/*.webp there or change them.
+ */
+
+/*
+ * Sign-in «Vitrina» (approved sketch, 2026-11-04): company photos fade one
+ * into the next under a neutral veil, behind the glass card. CSS only. The
+ * first photo is the still ground; the other three fade in over it in turn
+ * (7 s each, 28 s cycle) for two cycles, then the ground rests (WCAG 2.2.2).
+ * Phones get the small photos. Text never sits on the photos: the card and
+ * the footer are glass (glass.css).
+ *
+ * Weight: only the ground photo loads with the page. Each slide gets its
+ * photo from a one-shot animation 4 s before its first fade, so the fetch
+ * waits until then; with reduced motion the slides are display: none and
+ * their photos never load.
+ *
+ * Cost: only opacity moves. While the slides run, the glass on this page is
+ * the near-opaque solid surface without backdrop-filter, so the browser
+ * never re-blurs a changing photo behind the card.
+ */
+@layer components {
+    .vitrina {
+        --vitrina-veil: linear-gradient(135deg, rgb(23 25 28 / 0.55) 0%, rgb(23 25 28 / 0.25) 40%, rgb(23 25 28 / 0.18) 70%, rgb(23 25 28 / 0.5) 100%);
+        --vitrina-ground: url('/images/glass/derivados-planta-1-large.webp');
+        --vitrina-1: url('/images/glass/segurex-stand-large.webp');
+        --vitrina-2: url('/images/glass/derivados-planta-2-large.webp');
+        --vitrina-3: url('/images/glass/derivados-planta-3-large.webp');
+        --vitrina-rest: 56s; /* two 28 s cycles: when the photos stop */
+
+        display: flex;
+        flex-direction: column;
+        isolation: isolate;
+        background-color: var(--g-ground);
+    }
+
+    /* The Kit's dark veil without its warm end: no company color. */
+    .vitrina {
+        @variant dark {
+            --vitrina-veil: linear-gradient(135deg, rgb(10 11 13 / 0.88) 0%, rgb(18 19 21 / 0.78) 45%, rgb(18 19 21 / 0.74) 80%, rgb(10 11 13 / 0.72) 100%);
+        }
+    }
+
+    @media (max-width: 767px) {
+        .vitrina {
+            --vitrina-ground: url('/images/glass/derivados-planta-1-small.webp');
+            --vitrina-1: url('/images/glass/segurex-stand-small.webp');
+            --vitrina-2: url('/images/glass/derivados-planta-2-small.webp');
+            --vitrina-3: url('/images/glass/derivados-planta-3-small.webp');
+        }
+    }
+
+    .vitrina-slides,
+    .vitrina-veil {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .vitrina-slides {
+        z-index: -2;
+        overflow: hidden;
+        background: var(--vitrina-ground) center / cover no-repeat;
+    }
+
+    .vitrina-veil {
+        z-index: -1;
+        background: var(--vitrina-veil);
+    }
+
+    .vitrina-slide {
+        display: none;
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        background: center / cover no-repeat;
+    }
+
+    /* --load: when the photo is fetched; --fade: its first turn. The last
+       slide's second turn fades out at 19.6 s + 28 s + 8.4 s = 56 s, so no
+       photo moves after --vitrina-rest (the portal's 3/7, 10/14, 17/21 s ran
+       1.4 s past it, behind the returned glass). */
+    .vitrina-slide:nth-child(1) {
+        --slide: var(--vitrina-1);
+        --load: 1.6s;
+        --fade: 5.6s;
+    }
+
+    .vitrina-slide:nth-child(2) {
+        --slide: var(--vitrina-2);
+        --load: 8.6s;
+        --fade: 12.6s;
+    }
+
+    .vitrina-slide:nth-child(3) {
+        --slide: var(--vitrina-3);
+        --load: 15.6s;
+        --fade: 19.6s;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .vitrina-slide {
+            display: block;
+            animation-name: vitrina-load, vitrina-fade;
+            animation-duration: 1ms, 28s;
+            animation-delay: var(--load), var(--fade);
+            animation-iteration-count: 1, 2;
+            animation-fill-mode: forwards, none;
+        }
+
+        .vitrina :is(.g-card, .g-foot, .g-btn) {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+
+        .vitrina :is(.g-card, .g-foot) {
+            background: var(--g-solid);
+        }
+
+        /* Glass comes back: when the photos rest (--vitrina-rest, 56 s) the
+           card and the footer get their glass and blur again. CSS only, no
+           JavaScript: .vitrina animates a registered number from 0 to 1 with
+           a step-end jump at its end (held by fill-mode forwards), and a
+           style query turns the glass on when it reads 1. Until then
+           backdrop-filter is `none`, not an animated blur(0): an identity
+           filter list would still make the browser read the moving photos
+           behind the card. Where style queries or @property are missing, the
+           card stays solid, as in the portal. Same --g-glass tokens as the
+           rest of the kit, so the contrast is the kit's, measured worst case
+           over the Vitrina veil (neutral, photo black or white; v1.1 glass,
+           2026-11-11): light ink 7.9, soft 6.4, faint 5.0, accent-ink 4.9,
+           good/warn/crit >= 4.9 · dark ink 7.5, soft 5.7, faint 5.1,
+           accent-ink 4.9, good/warn/crit >= 5.1. The buttons here are ink
+           (opaque), so they need no blur. */
+        .vitrina {
+            animation: vitrina-glass-on var(--vitrina-rest) step-end 1 forwards;
+        }
+
+        @container style(--vitrina-glass: 1) {
+            .vitrina :is(.g-card, .g-foot) {
+                background: var(--g-glass);
+                -webkit-backdrop-filter: var(--g-blur);
+                backdrop-filter: var(--g-blur);
+            }
+
+            .vitrina .g-btn:not(.g-btn--ink) {
+                -webkit-backdrop-filter: var(--g-blur);
+                backdrop-filter: var(--g-blur);
+            }
+        }
+    }
+
+    /* Ink button for pages without a company (sign-in, errors, emergency
+       access, the Consolidado): the glass ink as an opaque background, so it
+       needs no blur. Restored on 2026-11-11 from the Panel Consolidado
+       (public/css/vitrina.css). White on the light ink >= 18.5:1, #17191c on
+       the dark ink >= 16.0:1, every brand (glass.css header tokens). */
+    .g-btn--ink {
+        color: #fff;
+        background: var(--g-ink);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .g-btn--ink {
+        @variant dark {
+            color: #17191c;
+        }
+    }
+}
+
+/* Gives a slide its photo (and so starts the download) when it runs. */
+@keyframes vitrina-load {
+    to {
+        background-image: var(--slide);
+    }
+}
+
+/* In for a second, held, then out while the next one comes in. Opacity
+   only: nothing is scaled or repainted. */
+@keyframes vitrina-fade {
+    0% {
+        opacity: 0;
+    }
+    4%,
+    25% {
+        opacity: 1;
+    }
+    30%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Registered so it animates as a number; inherited so the style query reads it
+   from the nearest ancestor of the card. */
+@property --vitrina-glass {
+    syntax: '<integer>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@keyframes vitrina-glass-on {
+    to {
+        --vitrina-glass: 1;
+    }
+}

@@ -1,0 +1,195 @@
+/*
+ * marca-ryr asset, v1.9 (2026-11-25), OPTIONAL: «Vidrio de verdad» for LOOSE components over the veil.
+ * Approved by the user on 2026-11-25 (SK-MARCA, mockup v6). Values: Engram obs 667 (topic odd/agente-ryr/frontend-sk-marca-vidrio-real),
+ * built from the Agente RYR main 680ce38 classes (.page-card, .chat-none__box, .panel-status-box, .chat-dialog, .g-foot) and ported here
+ * to one marker class: `.g-vidrio`. Rule and the list of loose and dense surfaces: references/tema-panel.md «Vidrio de verdad (v1.9)».
+ *
+ * Load it AFTER glass.css, vitrina.css and cristal.css. It needs the Cristal dark tokens (the text is light in both themes).
+ *
+ * Glass = the backdrop seen through (blur 14 px, saturate 180 %, brightness per brand and scene) + a thin dark tint (12 % at the
+ * lowest stop, 19 % at the highest) + the signals: gradient, 1 px light ring brighter up-left, bevel, diagonal streak, specular,
+ * grain (3 %), lifting shadow, corners 26 px. The text keeps the kit's tokens. A DENSE surface (tables, charts, KPIs, long text,
+ * a chat with messages) does NOT get this class: it keeps the dense glass of glass.css / cristal.css.
+ *
+ * Brightness b (light scene / dark scene): Segurex .33 / .45, SDC .24 / .33, neutral .30 / .43. Tint (rgb): Segurex 16 14 14, the rest 6 12 26.
+ * Worst pixel (card 448x560 and 343x560, dialog 400x320, footer 52 px high, at 1280x800 and 375x812, through the real filter):
+ * text 4.57:1, field edge 4.92:1, footer text 4.95:1. Not measured: Safari, Firefox, phones, the real page under a dialog.
+ *
+ * Fallbacks (solid, same contrast as the kit's --g-solid): no backdrop-filter, prefers-reduced-transparency, html.sin-gpu.
+ * Inside .vitrina the photos move for 56 s: the glass stays solid until they rest (the same style query as vitrina.css).
+ * Nothing here moves: no transition, no animation, no transform. A hover or a press changes nothing on this surface.
+ */
+
+:root {
+    --vr-r: 26px;
+    --vr-tint: 6 12 26;
+    --vr-b: 0.3;
+    --vr-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .033 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --vr-fondo: linear-gradient(135deg, rgb(255 255 255 / 0.03) 0%, rgb(255 255 255 / 0) 55%), linear-gradient(135deg, rgb(var(--vr-tint) / 0.12) 0%, rgb(var(--vr-tint) / 0.15) 50%, rgb(var(--vr-tint) / 0.19) 100%);
+    --vr-filtro: blur(14px) saturate(180%) brightness(var(--vr-b));
+}
+
+/* Brightness per brand and scene. The scene is the kit's dark test: system dark unless data-theme='light', or data-theme='dark'. */
+:root[data-brand='segurex'] {
+    --vr-tint: 16 14 14;
+    --vr-b: 0.33;
+}
+
+:root[data-brand='derivados'] {
+    --vr-b: 0.24;
+}
+
+:root[data-brand='neutral'] {
+    --vr-b: 0.3;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-brand='segurex']:not([data-theme='light']) {
+        --vr-b: 0.45;
+    }
+
+    :root[data-brand='derivados']:not([data-theme='light']) {
+        --vr-b: 0.33;
+    }
+
+    :root[data-brand='neutral']:not([data-theme='light']),
+    :root:not([data-brand]):not([data-theme='light']) {
+        --vr-b: 0.43;
+    }
+}
+
+:root[data-brand='segurex'][data-theme='dark'] {
+    --vr-b: 0.45;
+}
+
+:root[data-brand='derivados'][data-theme='dark'] {
+    --vr-b: 0.33;
+}
+
+:root[data-brand='neutral'][data-theme='dark'] {
+    --vr-b: 0.43;
+}
+
+.g-vidrio {
+    position: relative;
+    isolation: isolate;
+    border: 0;
+    color: var(--g-ink);
+    background: var(--vr-fondo);
+    -webkit-backdrop-filter: var(--vr-filtro);
+    backdrop-filter: var(--vr-filtro);
+    box-shadow:
+        0 30px 70px rgb(0 0 0 / 0.42),
+        0 6px 18px rgb(0 0 0 / 0.28),
+        inset 0 1px 0 rgb(255 255 255 / 0.55),
+        inset 1px 0 0 rgb(255 255 255 / 0.3),
+        inset 0 2px 5px rgb(255 255 255 / 0.12),
+        inset 0 -1px 0 rgb(255 255 255 / 0.07),
+        inset 0 0 22px rgb(255 255 255 / 0.05);
+}
+
+.g-vidrio:not(.g-foot, .g-dialog) {
+    border-radius: var(--vr-r);
+}
+
+.g-foot.g-vidrio {
+    box-shadow:
+        0 14px 32px rgb(0 0 0 / 0.32),
+        0 3px 10px rgb(0 0 0 / 0.22),
+        inset 0 1px 0 rgb(255 255 255 / 0.45),
+        inset 1px 0 0 rgb(255 255 255 / 0.24),
+        inset 0 -1px 0 rgb(255 255 255 / 0.05);
+}
+
+/* The streak, the specular and the grain, under the content. `.g-card::before` is the kit's rim: this one replaces it. */
+.g-vidrio::before {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 1;
+    transform: none;
+    animation: none;
+    -webkit-mask: none;
+    mask: none;
+    background:
+        radial-gradient(120% 70% at 4% 0%, rgb(255 255 255 / 0.045) 0, rgb(255 255 255 / 0) 60%),
+        linear-gradient(115deg, rgb(255 255 255 / 0) 0 24%, rgb(255 255 255 / 0.035) 33%, rgb(255 255 255 / 0) 42%), var(--vr-grain);
+    background-size: auto, auto, 180px 180px;
+}
+
+/* The light ring: 1 px, brightest up-left, soft down-right. It replaces the kit's sheen on `.g-card::after`: no moving layer. */
+.g-vidrio.g-vidrio::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: auto;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    mix-blend-mode: normal;
+    transform: none;
+    animation: none;
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.24) 24%, rgb(255 255 255 / 0.06) 55%, rgb(255 255 255 / 0.3) 100%);
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+}
+
+/* Dialogs: the modal ::backdrop dims the page by 50 % here (the kit's 72 % is for its opaque dialog), so the filter's brightness doubles
+   (same product as measured). Only a SHORT dialog is loose (title, one or two sentences, buttons); a dialog with a table is dense. */
+.g-dialog.g-vidrio {
+    -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(min(1, calc(var(--vr-b) * 2)));
+    backdrop-filter: blur(14px) saturate(180%) brightness(min(1, calc(var(--vr-b) * 2)));
+}
+
+.g-dialog.g-vidrio::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+/* Inside the sign-in Vitrina the photos move for 56 s: solid until they rest, then the real glass (style query of vitrina.css). */
+@media (prefers-reduced-motion: no-preference) {
+    .vitrina .g-vidrio {
+        background: var(--g-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    @container style(--vitrina-glass: 1) {
+        .vitrina .g-vidrio {
+            background: var(--vr-fondo);
+            -webkit-backdrop-filter: var(--vr-filtro);
+            backdrop-filter: var(--vr-filtro);
+        }
+    }
+}
+
+/* Fallbacks: no backdrop-filter, reduced transparency or no GPU. The kit's solid glass, the same contrast as before. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .g-vidrio {
+        background: var(--g-solid);
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .g-vidrio {
+        background: var(--g-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+html.sin-gpu .g-vidrio {
+    background: var(--g-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}

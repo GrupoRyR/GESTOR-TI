@@ -1,0 +1,504 @@
+/*
+ * Gestión IA G2: the verification panel (approved mockup v2, screens A1, A2 and A6), ported from its mock.css onto the
+ * Ventana look of the Tracker. Loaded after gestion-ia.css and BEFORE ventana.css, unlayered: rules beat ventana.css by
+ * specificity. G0c rules: 4 px grid, --spacing-touch for controls, tabular figures, the kit's focus ring.
+ *
+ * FRAMED (html[data-embed]): the launcher's container on the host page paints the clear glass (widget.css); an iframe
+ * cannot blur its host, so a .62/.52 backing in here would sit over a SHARP host page, the case Ventana answers with the
+ * solid backing. Every backing in the panel is therefore --vd-back-solid. Specificity (0,2,1) beats ventana's dark scene
+ * rules (0,2,0). No new color or opacity: the ratios are the ones measured for the approved mockup.
+ * WORST PIXEL, WCAG 2.x, without the halo, host page pure white or pure black under the launcher's clear container
+ * (--vd-clear: white .10 light / rgb(20 20 24 / .22) dark; a flat host is unchanged by blur and saturate):
+ *   light, host black (backing 220 220 218): ink 13.60, soft 10.71, faint 8.02, accent ink 7.33, good 8.41, warn 8.21,
+ *     crit 8.28; status pills 7.13-7.19; ink on the 7 % ink tint 11.83, soft on it 9.32; secondary edge (ink 55 %) 3.78,
+ *     field edge (ink 60 %) 4.39, orange edge #A8441A 4.35.
+ *   light, host white (backing 233 233 232): ink 15.47, soft 12.19, faint 9.12, accent ink 8.34, status 9.35-9.57, pills
+ *     8.06-8.13, edges 3.92 / 4.60 / 4.94.
+ *   dark, host white (backing 48 48 52): ink 12.25, soft 10.40, faint 9.65, accent ink 9.57, status 9.95-10.50, pills
+ *     7.67-7.79; ink on the 7 % tint 9.94, soft 8.44; edges 4.88 / 5.49; orange edge 2.19 (the orange fill carries the shape).
+ *   dark, host black (backing 38 38 42): ink 14.04, soft 11.93, faint 11.06, status 11.41-12.04, pills 8.73-8.85, edges 5.29 / 6.01.
+ *   Orange pill text #111214 on #F26522 5.94 (worst stop), on #F47A3D 6.87. Focus rings are drawn inside the control
+ *   (offset -3 px), so they sit on the backing, never on the clear gap over the host.
+ * OWN WINDOW (A6, body.t-pn-window): the Tracker's still canvas (photo and veil, g-canvas) behind the same solid backings.
+ */
+
+html[data-embed][data-brand] {
+    --vd-back: var(--vd-back-solid);
+    --vd-back-filter: none;
+    --vr-fondo: var(--vd-back-solid);
+    background: transparent;
+}
+
+html[data-embed] body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    color: var(--g-ink);
+    background: transparent;
+}
+
+html[data-embed] :focus-visible {
+    outline: 2px solid var(--g-ink);
+    outline-offset: -3px;
+}
+
+/* ---------- The frame of the panel ---------- */
+.t-pn {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.t-pn-window .t-pn {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+}
+
+.t-pn__top {
+    display: flex;
+    flex-direction: column;
+    background: var(--vd-back);
+    box-shadow: inset 0 -1px 0 var(--vd-back-line);
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+.t-pn__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 12px 16px;
+}
+
+.t-pn__logo {
+    height: 22px;
+    width: auto;
+    flex: none;
+}
+
+.t-pn__title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.t-pn__title h1 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.3;
+    color: var(--g-ink);
+}
+
+.t-pn__title span {
+    font-size: 12px;
+    color: var(--g-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+.t-pn__x {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    border: 1px solid var(--vd-edge);
+    cursor: pointer;
+    flex: none;
+}
+
+.t-pn__x[hidden] {
+    display: none;
+}
+
+.t-pn__body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* The body takes the focus when the launcher opens the panel (a landmark, not a control): no ring around the whole panel. */
+html[data-embed] .t-pn__body:focus-visible,
+.t-pn__body:focus {
+    outline: none;
+}
+
+/* Every text in the panel body sits on a backing: a note chip, the delivery card, the plain card, the status line. */
+.t-pn .t-note,
+.t-pn .t-flash.t-flash {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+}
+
+.t-pn .t-note {
+    color: var(--g-ink-soft);
+}
+
+.t-pent,
+.t-pn-card {
+    border-radius: 18px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line), var(--vd-plate-shadow);
+}
+
+.t-pn-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.t-h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--g-ink);
+}
+
+/* ---------- A delivery (a disclosure) ---------- */
+.t-pent > summary {
+    list-style: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    min-height: 52px;
+}
+
+.t-pent > summary::-webkit-details-marker {
+    display: none;
+}
+
+.t-pent[open] > summary {
+    border-bottom: 1px solid var(--g-line);
+}
+
+.t-pent[open] > summary .t-chev {
+    transform: rotate(90deg);
+}
+
+.t-pent__sum {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.t-pent__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 16px 16px;
+}
+
+.t-rows-pn {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* ---------- A check ---------- */
+.t-pcheck {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--g-line-strong);
+    border-radius: var(--g-r-md);
+    scroll-margin-top: 12px;
+}
+
+.t-pcheck__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.t-pcheck__btns > .g-btn,
+.t-pcheck__form {
+    flex: 1 1 120px;
+}
+
+.t-pcheck__form .g-btn {
+    width: 100%;
+}
+
+/* A pressed toggle is not the screen's one orange: a 2 px edge in the status ink (ventana.md, checked radio card). */
+.t-pn .g-btn.t-toggle--bad[aria-expanded='true'] {
+    color: var(--g-crit);
+    box-shadow: inset 0 0 0 2px var(--g-crit);
+    font-weight: 700;
+}
+
+/* The failure form: shown when «No funciona» opened it (script), when the link targets it (no script) or when the server
+   sent it back with an error. */
+.t-pcheck__fail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.t-pcheck__fail:not(:target, .is-open) {
+    display: none;
+}
+
+.t-pn .t-textarea,
+.t-pn .g-input {
+    width: 100%;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    border: 1px solid var(--vd-field-edge);
+    border-radius: 12px;
+}
+
+.t-pn .t-drop {
+    background: transparent;
+}
+
+.t-callout {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--g-r-md);
+    background: var(--g-accent-tint);
+    font-size: 13px;
+    color: var(--g-ink);
+}
+
+/* «Salir» of a member-only session: a quiet link on its own backing chip at the end of the list. */
+.t-pn__out {
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 12px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+}
+
+/* ---------- G3: the tab bar, requests (A3-A5) and «Por aprobar» ----------
+ * Ported from the approved mockup v2 (mock.css). No new color or opacity: ink, soft ink, the 2 px ink edge, the accent and
+ * good tints and the line tokens are the pairs measured above for the approved mockup (ink on the 7 % tint 11.83 light /
+ * 9.94 dark, soft on it 9.32 / 8.44; secondary edge 3.78 worst). Tabs and the current step are an ink edge, never orange:
+ * each screen's one orange is its send button. */
+.t-pn__bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 12px 12px;
+}
+
+.t-pn__tabs {
+    display: flex;
+    gap: 8px;
+}
+
+.t-pn__tabs .g-btn {
+    flex: 1 1 0;
+    min-height: var(--spacing-touch);
+    font-size: 14px;
+    justify-content: center;
+    text-align: center;
+}
+
+.t-pn__tabs .g-btn[aria-current='page'],
+.t-pn__bar > .g-btn[aria-current='page'] {
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+    font-weight: 700;
+}
+
+.t-pn .t-back,
+.t-pcheck__more {
+    align-self: flex-start;
+}
+
+.t-quote {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--g-line-strong);
+    border-radius: var(--g-r-md);
+    font-size: 14px;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+.t-callout--good {
+    background: var(--g-good-bg);
+}
+
+/* A5: one row per request, a link to its detail; the open one has the ink edge. */
+.t-myreq {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    color: var(--g-ink);
+    text-decoration: none;
+}
+
+.t-myreq[aria-current='true'] {
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+}
+
+.t-myreq b {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.t-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+
+.t-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px 4px 8px;
+    border-radius: 999px;
+    color: var(--g-ink-soft);
+    box-shadow: inset 0 0 0 1px var(--g-line-strong);
+}
+
+.t-steps li::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px var(--g-ink-faint);
+}
+
+.t-steps li.is-done {
+    color: var(--g-ink);
+}
+
+.t-steps li.is-done::before {
+    background: var(--g-ink);
+    box-shadow: none;
+}
+
+.t-steps li.is-now {
+    color: var(--g-ink);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+}
+
+.t-steps li.is-now::before {
+    background: var(--g-warn);
+    box-shadow: none;
+}
+
+.t-thread2 {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.t-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 12px;
+    border: 1px solid var(--g-line-strong);
+    border-radius: var(--g-r-md);
+}
+
+.t-msg--them {
+    background: var(--g-accent-tint);
+}
+
+.t-msg--me {
+    margin-left: 24px;
+}
+
+.t-msg__who {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--g-ink-soft);
+}
+
+.t-msg p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+/* «Por aprobar»: one card per request; «Rechazar» opens its reason form in place (a <details>, no script needed). */
+.t-pn .t-req {
+    gap: 8px;
+}
+
+.t-req__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+.t-req__who {
+    margin: 0;
+    font-size: 13px;
+    color: var(--g-ink-soft);
+}
+
+.t-req__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.t-req__reject {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.t-req__reject > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.t-req__reject > summary::-webkit-details-marker {
+    display: none;
+}
+
+.t-req__reject[open] {
+    flex-basis: 100%;
+}
+
+/* ---------- The end page of the popup sign-in (no head, one card) ---------- */
+[data-gestion-ia-done] .t-pn__body {
+    justify-content: center;
+}

@@ -1,0 +1,117 @@
+/* ===== Proposed image-attachment components (mockup only). Colors come ONLY from the kit's --g-* tokens already used by the
+   app (no new color, no new opacity). Class names follow the app's t-* naming so the T29 writer can port them as they are
+   to resources/css/tracker.css. Sizes: thumbnail max 96 px tall on phone, 120 px from 768 px; controls 44 px on touch and
+   36 px with a mouse (the same rule the compact responsible control uses). ===== */
+
+.m-logo-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .m-logo-light { display: none; }
+  :root:not([data-theme='light']) .m-logo-dark { display: inline; }
+}
+:root[data-theme='dark'] .m-logo-light { display: none; }
+:root[data-theme='dark'] .m-logo-dark { display: inline; }
+
+/* ---- The attached image, COLLAPSED by default: a native <details> (works without JS) whose summary is a compact text button
+   with an icon ("Ver imagen" / "Ocultar imagen"). The <img> is lazy, so a closed one is never downloaded. ---- */
+.t-img-view { align-self: flex-start; max-width: 100%; }
+.t-img-view > summary { list-style: none; gap: 6px; }
+.t-img-view__icon { flex: none; width: 18px; height: 18px; }
+.t-img-view:not([open]) .t-img-view__hide { display: none; }
+.t-img-view[open] .t-img-view__show { display: none; }
+.t-img-view[open] > summary { margin-bottom: 6px; }
+
+/* Thumbnail when open: a link to the image URL. 96 px tall on a phone, 120 px from 768 px; never cropped. */
+.t-thumb { margin: 0; width: max-content; max-width: 100%; }
+.t-thumb__link {
+  display: inline-block; min-width: 44px; min-height: 44px; line-height: 0; overflow: hidden; cursor: zoom-in;
+  border: 1px solid var(--g-line-strong); border-radius: var(--g-r-md); background: var(--g-solid);
+  box-shadow: var(--g-drop-sm);
+}
+.t-thumb__link:hover { box-shadow: var(--g-drop); }
+.t-thumb__link:focus-visible { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+.t-thumb__img { display: block; width: auto; height: auto; max-width: 100%; max-height: 96px; }
+@media (min-width: 768px) { .t-thumb__img { max-height: 120px; } }
+
+/* The card that receives a dragged file lights up. */
+.t-item.is-drop-target { border-color: var(--g-accent-ink); box-shadow: inset 0 0 0 1.5px var(--g-accent-ink); background: var(--g-accent-tint); }
+
+/* ---- Full-screen viewer: ONE native <dialog> per page, opened with showModal(). It fills the window on the kit's ground
+   token (dark in both themes), the image is scaled to fit (object-fit: contain), Esc and a click on the ground close it,
+   and the close button is a kit button on glass, so it keeps its contrast whatever the image is. ---- */
+.t-lightbox {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: var(--g-ground); color: var(--g-ink);
+}
+.t-lightbox::backdrop { background: var(--g-ground); }
+.t-lightbox__stage {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: calc(64px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.t-lightbox__img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.t-lightbox__bar {
+  position: absolute; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0;
+  top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+}
+.t-lightbox__title {
+  margin: 0; min-width: 0; padding: 8px 14px; border-radius: var(--g-r-pill); background: var(--g-glass-hi); color: var(--g-ink);
+  font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-shadow: var(--g-bevel), var(--g-drop-sm);
+}
+.t-lightbox__close { flex: none; min-width: 44px; min-height: 44px; gap: 8px; font-weight: 700; }
+.t-lightbox__close:focus-visible { outline: 2px solid var(--g-ink); outline-offset: -5px; }
+.t-lightbox__x { width: 18px; height: 18px; }
+html:has(.t-lightbox[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .t-lightbox[open] { animation: t-lightbox-in .16s ease-out; }
+  @keyframes t-lightbox-in { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* ---- Drop zone: paste, drag or choose. The real <input type=file> sits invisibly over the label-button, like .t-radio,
+   so choosing a file works without JavaScript and the keyboard focus ring shows on the button. ---- */
+.t-drop {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px;
+  border: 1.5px dashed var(--g-ink-faint); border-radius: var(--g-r-md); background: var(--g-glass-hi); color: var(--g-ink);
+}
+.t-drop:focus-visible { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+.t-drop__icon { flex: none; width: 28px; height: 28px; color: var(--g-ink-soft); }
+.t-drop__body { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.t-drop__text { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.t-drop__hint { margin: 0; color: var(--g-ink-soft); font-size: 13px; }
+.t-drop__coarse { display: none; }
+@media (pointer: coarse) { .t-drop__fine { display: none; } .t-drop__coarse { display: inline; } }
+html.m-touch .t-drop__fine { display: none; }
+html.m-touch .t-drop__coarse { display: inline; }
+.t-drop__pick { position: relative; }
+.t-drop__pick:has(input:focus-visible) { outline: 2px solid var(--g-ink); outline-offset: 2px; }
+.t-drop__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+@media (pointer: fine) { .t-drop .g-btn, .t-img-form .g-btn { min-height: 36px; } }
+
+/* Dragging over: a solid accent outline and a tint, with the instruction changed. */
+.t-drop.is-over { border-style: solid; border-color: var(--g-accent-ink); background: var(--g-accent-tint); }
+.t-drop.is-error { border-style: solid; border-color: var(--g-crit); }
+
+/* A file was chosen, pasted or dropped: a small preview with its name and size, and the way to take it back out. */
+.t-drop.has-file { border-style: solid; border-color: var(--g-line-strong); }
+.t-drop__preview { flex: none; line-height: 0; border: 1px solid var(--g-line-strong); border-radius: var(--g-r-md); overflow: hidden; background: var(--g-solid); }
+.t-drop__preview img { display: block; width: auto; height: auto; max-width: 88px; max-height: 56px; }
+.t-drop__name { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---- Add an image to an item that has none: a text control beside "Más", the zone opens under it. ---- */
+.t-img-add { display: block; }
+.t-img-add[open] { flex-basis: 100%; }
+.t-img-add > summary { list-style: none; }
+.t-img-form { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
+.t-img-form .t-confirm__row { align-items: center; }
+
+/* ---- History: no new classes, the existing .t-event is reused. ---- */
+
+/* ---- Mockup chrome (not part of the proposal) ---- */
+.m-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 10px 14px; border: 1px dashed var(--g-line-strong); border-radius: var(--g-r-md); background: var(--g-solid); color: var(--g-ink); font-size: 13px; }
+.m-bar strong { font-weight: 700; }
+.m-bar .g-btn { min-height: 36px; padding: 4px 12px; font-size: 13px; }
+.m-bar .g-btn[aria-pressed='true'] { background: var(--g-accent-tint); color: var(--g-accent-ink); box-shadow: inset 0 0 0 1.5px var(--g-accent-ink); }
+.m-cap { margin: 0; color: var(--g-ink-soft); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+
+/* The two views of the zone: the empty one shares the zone's flex row; the one with a file is its own row. */
+.t-drop__empty { display: contents; }
+.t-drop__file { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.t-drop__file .t-drop__body { flex: 1 1 0; }

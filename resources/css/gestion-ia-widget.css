@@ -1,0 +1,203 @@
+/*
+ * Gestión IA launcher (widget.js), served by the Tracker at /gestion-ia/widget.css and loaded INSIDE the widget's closed
+ * shadow root, so nothing here reaches the host page and the host's CSS does not reach in (`all: initial`).
+ *
+ * It is the approved mockup's launcher (v2, screens A1, A2, A6) with Ventana's values copied in, because a shadow root
+ * cannot read the Tracker's tokens. No new color or opacity:
+ * - Launcher, closed: the screen's one orange, Ventana's pill (#F47A3D -> #F26522, edge #A8441A, ink #111214; text 5.94:1
+ *   at the worst stop). Open: the secondary pill on the solid backing (ink #111214 on rgb(232 232 230 / .94) light,
+ *   #F7F7F8 on rgb(40 40 44 / .95) dark, the panel's own backing pairs: >= 12.25:1 over any host).
+ * - Badge: Ventana's tab counter, #FFFFFF on #111214 18.74:1 (light), #111214 on #F7F7F8 17.51:1 (dark); on the orange it
+ *   is #FFFFFF on #111214 in both.
+ * - Panel container: Ventana's CLEAR container (white .10 light, rgb(20 20 24 / .22) dark, blur 6 px saturate 130 %). It
+ *   carries no text; every text is inside the iframe on a solid backing (gestion-ia-panel.css has the ratios over pure
+ *   white and pure black hosts). The iframe is transparent with `color-scheme: light dark`, the same as the panel page.
+ * - Focus: 2 px ink ring.
+ * The scene follows the system, or the host's `data-theme` when it says light or dark (read once by widget.js).
+ */
+
+:host {
+    all: initial;
+}
+
+.w {
+    --ink: #111214;
+    --ink-inv: #ffffff;
+    --back: rgb(232 232 230 / 0.94);
+    --edge: color-mix(in srgb, #111214 55%, transparent);
+    --clear: rgb(255 255 255 / 0.1);
+    --clear-line: rgb(255 255 255 / 0.55);
+    --hi-line: rgb(255 255 255 / 0.45);
+    --clear-filter: blur(6px) saturate(130%);
+    --plate-shadow: 0 10px 28px rgb(24 24 28 / 0.16), 0 2px 6px rgb(24 24 28 / 0.1);
+    --hi: inset 0 1px 0 rgb(255 255 255 / 0.35);
+
+    color-scheme: light;
+    font-family: Helvetica, Arial, 'Helvetica Neue', sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+    .w:not([data-theme='light']) {
+        --ink: #f7f7f8;
+        --ink-inv: #111214;
+        --back: rgb(40 40 44 / 0.95);
+        --edge: color-mix(in srgb, #f7f7f8 55%, transparent);
+        --clear: rgb(20 20 24 / 0.22);
+        --clear-line: rgb(255 255 255 / 0.28);
+        --hi-line: rgb(255 255 255 / 0.2);
+        --plate-shadow: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+        color-scheme: dark;
+    }
+}
+
+.w[data-theme='dark'] {
+    --ink: #f7f7f8;
+    --ink-inv: #111214;
+    --back: rgb(40 40 44 / 0.95);
+    --edge: color-mix(in srgb, #f7f7f8 55%, transparent);
+    --clear: rgb(20 20 24 / 0.22);
+    --clear-line: rgb(255 255 255 / 0.28);
+    --hi-line: rgb(255 255 255 / 0.2);
+    --plate-shadow: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* ---------- The launcher ---------- */
+.launch {
+    position: fixed;
+    z-index: 2147483000;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 16px;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--back);
+    box-shadow: var(--hi), var(--plate-shadow);
+    cursor: pointer;
+}
+
+.btn.is-primary {
+    color: #111214;
+    background: linear-gradient(180deg, #f47a3d 0%, #f26522 100%);
+    border-color: #a8441a;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(0 0 0 / 0.18), var(--plate-shadow);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn {
+        min-height: 36px;
+    }
+}
+
+.icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--ink-inv);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.btn.is-primary .badge {
+    background: #111214;
+    color: #ffffff;
+}
+
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---------- The panel container: the clear glass over the host; the iframe inside is transparent ---------- */
+.panel {
+    position: fixed;
+    z-index: 2147483001;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    width: min(420px, calc(100vw - 32px));
+    height: min(720px, calc(100dvh - 100px));
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--clear);
+    box-shadow: inset 0 1px 0 var(--hi-line), 0 0 0 1px var(--clear-line), var(--plate-shadow);
+    -webkit-backdrop-filter: var(--clear-filter);
+    backdrop-filter: var(--clear-filter);
+}
+
+.panel iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color-scheme: light dark;
+}
+
+/* A phone: the panel takes the screen. */
+@media (max-width: 639.98px) {
+    .panel {
+        inset: 0;
+        width: auto;
+        height: auto;
+        border-radius: 0;
+    }
+}
+
+/* A browser without backdrop-filter, or a person who asked for less transparency: the container turns solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .panel {
+        background: var(--back);
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .panel {
+        background: var(--back);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}

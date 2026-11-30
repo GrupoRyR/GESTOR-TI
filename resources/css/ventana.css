@@ -1,0 +1,731 @@
+/*
+ * glass-segurex asset, v2.0-draft (2026-11-27), OPTIONAL: «Ventana», the real light/dark glass theme.
+ * Framework-neutral copy of the theme layer shipped in Pedidos SEGUREX (main, resources/css/ventana.css, rounds R7-R8c,
+ * 2026-11-26) plus the few app.css rules it needs (end of file). Guide: references/ventana.md.
+ *
+ * WHAT IT IS. `data-theme` (or the system scheme) switches the WHOLE app: ink, glass, borders, veil and canvas. Containers
+ * (.g-card, .g-banner, .g-tile, the top bar) are CLEAR glass; a frosted backing sits only under text and data (title sheet,
+ * cells, table rows, fields, panels, alerts, top-bar islands). Containers rest on the veil like plates on a table (soft
+ * shadow). One orange per screen: the flat orange pill (option A). Neutral screens never turn orange.
+ *
+ * LOAD ORDER (plain CSS, every file UNLAYERED except where the kit layers itself):
+ *   tokens.css -> glass.css -> vitrina.css (sign-in, errors, .g-btn--ink) -> vidrio-verdad.css (.g-vidrio) -> ventana.css
+ *   Never with cristal.css: Cristal forces the dark tokens in both themes; Ventana replaces it (and its pill buttons, so
+ *   `data-botones="vidrio"` is not needed). panel-vidrio.css and movimiento.css were not tested with Ventana.
+ *   Keep ventana.css OUT of any @layer: it beats the kit's `@layer components` rules by being unlayered, and the kit's
+ *   unlayered `:root[data-brand]` tokens by loading later at the same specificity.
+ *
+ * WHAT IT REQUIRES.
+ *   - <html data-brand="segurex|derivados|neutral">: the --g-* overrides are keyed on `:root[data-brand]`.
+ *   - The kit's dark wiring (layout-snippets.md §2): with Tailwind v4 the normal `@custom-variant dark` (NOT the permanent
+ *     Cristal one); without a build, the 5 `@variant dark` blocks of glass.css and vitrina.css expanded by hand. This file
+ *     has no @variant blocks of its own: it repeats each dark block as `@media (prefers-color-scheme: dark)
+ *     :root:not([data-theme='light'])` plus `:root[data-theme='dark']`.
+ *   - Kit tokens it reads: --g-ink, --g-ink-soft, --g-line, --g-good/-warn/-crit (+ -bg), --g-solid, --g-r-md,
+ *     --g-dur-quick, --g-ease-out, --brand-button, --brand-button-fg.
+ *   - `html.sin-gpu` set by the inline probe of layout-snippets.md (movimiento.js v1.4 logic) for the solid fallback.
+ *   - :has() support (Chrome 105, Safari 15.4, Firefox 121): the automatic cell rule and the top-bar header use it.
+ *
+ * WHAT IT OVERRIDES (all from the copied kit files):
+ *   glass.css tokens on :root[data-brand]: --g-glass, --g-glass-hi, --g-blur, --g-bevel, --g-drop, --g-drop-sm,
+ *     --g-accent-tint (neutral ink 7 % instead of orange/blue), --g-veil (grey light veil, neutral dark veil).
+ *   glass.css tokens of the neutral brand (screen only): --g-ink, --g-ink-soft, --g-ink-faint, --g-line, --g-line-strong,
+ *     --g-solid, --g-dialog, --g-ground (the app's greys instead of the kit's navy).
+ *   glass.css components: .g-card/.g-banner/.g-tile (clear, no rim or sheen), .g-sheet, .g-field/.g-select/.g-input,
+ *     .g-msg--bot, .g-foot, .g-pop, .g-alert, .g-btn/.g-chip/.g-x, .g-btn--primary, .g-seg, .g-pill, .g-topbar, :focus-visible.
+ *   vitrina.css: --vitrina-veil (the app veil) and, with .vitrina--quieta, the 56 s solid-glass wait (no carousel).
+ *   vidrio-verdad.css: --vr-fondo / --vr-filtro point at the frosted backing, so .g-vidrio no longer needs the Cristal dark
+ *     tokens; .g-vidrio gets a plate shadow.
+ *   Deviations from the kit rules, by user choice (2026-11-26): light glass below the .66 floor (clear .10, backing .62);
+ *     the primary button is an opaque orange pill with dark ink, not the translucent glass pill of v1.9.
+ *
+ * CLASSES IT ADDS (prefix vd-): .vd-celda (manual cell), .vd-celda--fin (cell at the end of its column), .vd-ancho (sheet that
+ *   fills its column), .vd-panel (one read-only data block), .vd-fila / .vd-cabecera (table row / header row), .vd-totales
+ *   (totals table), .vd-isla (top-bar island), .vd-placa (logo plate), .vd-nav-activa (active menu entry), .vd-naranja (orange
+ *   fill outside a .g-btn--primary), .cifras (tabular figures).
+ *
+ * TAILWIND-SPECIFIC BITS, kept on purpose (Pedidos is Tailwind v4): `.text-right` / `.text-center` (alignment of cells; use
+ *   .vd-celda--fin without Tailwind), `.sr-only` and `.absolute` (never get a backing), `.overflow-x-auto` on .g-seg (hidden
+ *   scrollbar), `[class*='accent-tint']` (a Tailwind `bg-(--g-accent-tint)` plate inside a phone row card keeps its tint).
+ *   Without Tailwind these selectors match nothing and do no harm.
+ *
+ * APP-SPECIFIC SELECTORS (Pedidos names, kept for a clean merge-back; rename per app): #vd-barra-centro (empty slot in the top
+ *   bar), .vd-encabezado-pedido (the in-page header that steps aside once its copy is in the bar), .vd-usuario-nombre (user
+ *   name hidden at 1280-1535 px while a header is in the bar). `img[src$='one-cristal.png']` keys on the kit's logo file name.
+ *
+ * CONTRAST (WCAG 2.x, worst pixel through the real filter, Segurex photo and the four Vitrina photos, 1440x900 and 375x812,
+ * measured in Pedidos on 2026-11-26, values in force after R8b/R8c; the text halo is NOT counted):
+ *   text on backing         light ink/soft/faint 9.66 / 7.61 / 5.70 (1440), 10.39 / 8.19 / 6.13 (375)
+ *                           dark  ink/soft/faint 11.58 / 9.83 / 9.12; neutral dark 10.88 / 9.24 / 8.57
+ *   accent ink              5.20 light, 9.05 dark
+ *   header row (+7 % ink)   soft 6.68 light, 7.98 dark
+ *   solid backing (sin GPU) light ink/soft/faint 14.13 / 11.13 / 8.33
+ *   orange pill text        #111214 on #F26522 5.94 (worst stop), both themes; edge #A8441A vs backing 3.09 light
+ *   tab counters            #FFFFFF on #111214 18.74; #111214 on #F7F7F8 17.51; dark badge on the orange tab 5.94
+ *   edges (non-text, >= 3)  field 3.83 light / 5.28 dark; secondary button 3.36 / 4.71; focus ring vs clear glass 3.74 / 9.36
+ *   logo                    white on the #58595B plate 7.01 (light); white logo on dark clear glass 8.66
+ *   session notice (crit)   5.18 light, 5.72 dark
+ *   orange fill vs glass WITHOUT its border 1.00-2.05 light: every orange fill keeps its border.
+ *   Text left directly on clear glass is only the kit ink (about 5.17 light): audit for leftovers in the browser.
+ *   Re-measure any change of opacity, veil, filter or color and update this table and references/ventana.md.
+ */
+
+
+/* ---------- Scene tokens: light is the default, dark is the system dark or data-theme='dark' ---------- */
+:root {
+    --vd-clear: rgb(255 255 255 / 0.1);
+    --vd-clear-line: rgb(255 255 255 / 0.55);
+    --vd-clear-filter: blur(6px) saturate(130%);
+    --vd-back: rgb(240 240 238 / 0.62);
+    --vd-back-line: rgb(255 255 255 / 0.7);
+    --vd-back-filter: blur(16px) saturate(155%);
+    /* Reinforcement only: a soft halo of the backing's own tone behind table text. */
+    --vd-text-halo: 0 0 6px rgb(255 255 255 / 0.55);
+    --vd-hi-line: rgb(255 255 255 / 0.45);
+    --vd-edge: color-mix(in srgb, var(--g-ink) 55%, transparent);
+    --vd-field-edge: color-mix(in srgb, var(--g-ink) 60%, transparent);
+    --vd-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.12);
+    --vd-shadow-hover: 0 3px 8px rgb(0 0 0 / 0.18);
+    --vd-drop: 0 12px 36px rgb(30 30 32 / 0.18), 0 2px 6px rgb(30 30 32 / 0.1);
+    /* Plates on a table: containers and sheets cast a soft shadow on the veil. */
+    --vd-plate-shadow: 0 10px 28px rgb(24 24 28 / 0.16), 0 2px 6px rgb(24 24 28 / 0.1);
+    --vd-orange: linear-gradient(180deg, #f47a3d 0%, #f26522 100%);
+    --vd-orange-edge: #a8441a;
+    --vd-orange-ink: #111214;
+    --vd-hi: inset 0 1px 0 rgb(255 255 255 / 0.35);
+    --vd-orange-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(0 0 0 / 0.18);
+    --vd-orange-hover: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 3px 8px rgb(0 0 0 / 0.22);
+    --vd-press: inset 0 2px 4px rgb(0 0 0 / 0.25);
+    --vd-ink-inv: #ffffff;
+    --vd-plate: #58595b;
+    --vd-plate-one: #3a3c40;
+    --vd-vr-shadow: 0 14px 36px rgb(30 30 32 / 0.2), 0 3px 8px rgb(30 30 32 / 0.12);
+
+    /* vidrio-verdad.css reads these two. */
+    --vr-fondo: var(--vd-back);
+    --vr-filtro: var(--vd-back-filter);
+}
+
+/* The kit sets these tokens per brand (`:root[data-brand]`, light and dark), so they are set here at the same weight, later. */
+:root[data-brand] {
+    --g-glass: var(--vd-clear);
+    --g-glass-hi: var(--vd-back);
+    --g-blur: var(--vd-clear-filter);
+    --g-bevel: inset 0 1px 0 var(--vd-hi-line), 0 0 0 1px var(--vd-clear-line);
+    --g-drop: 0 0 0 0 transparent;
+    --g-drop-sm: 0 0 0 0 transparent;
+    /* R8: list headers and quiet panels were orange-tinted (accent at 13-20 %); a neutral ink tint instead. */
+    --g-accent-tint: color-mix(in srgb, var(--g-ink) 7%, transparent);
+    --g-veil: linear-gradient(135deg, rgb(210 209 206 / 0.54) 0%, rgb(202 201 198 / 0.48) 45%, rgb(204 200 196 / 0.46) 75%, rgb(200 194 188 / 0.48) 100%);
+}
+
+/* R8c: the neutral screens (sign-in, access denied, errors, offline) take the app's own veil, light and dark. */
+:root .vitrina {
+    --vitrina-veil: var(--g-veil);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        --vd-clear: rgb(20 20 24 / 0.22);
+        --vd-clear-line: rgb(255 255 255 / 0.28);
+        --vd-back: rgb(28 28 31 / 0.52);
+        --vd-back-line: rgb(255 255 255 / 0.22);
+        --vd-back-filter: blur(16px) saturate(155%) brightness(1.06);
+        --vd-text-halo: 0 0 6px rgb(0 0 0 / 0.6);
+        --vd-hi-line: rgb(255 255 255 / 0.2);
+        --vd-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35);
+        --vd-shadow-hover: 0 4px 10px rgb(0 0 0 / 0.4);
+        --vd-drop: 0 14px 40px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3);
+        --vd-plate-shadow: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+        --vd-ink-inv: #111214;
+        --vd-plate: transparent;
+        --vd-plate-one: transparent;
+        --vd-vr-shadow: 0 30px 70px rgb(0 0 0 / 0.42), 0 6px 18px rgb(0 0 0 / 0.28);
+    }
+
+    :root[data-brand]:not([data-theme='light']) {
+        --g-veil: linear-gradient(135deg, rgb(14 14 16 / 0.86) 0%, rgb(28 28 30 / 0.76) 45%, rgb(24 24 26 / 0.74) 80%, rgb(20 20 22 / 0.72) 100%);
+    }
+}
+
+:root[data-theme='dark'] {
+    --vd-clear: rgb(20 20 24 / 0.22);
+    --vd-clear-line: rgb(255 255 255 / 0.28);
+    --vd-back: rgb(28 28 31 / 0.52);
+    --vd-back-line: rgb(255 255 255 / 0.22);
+    --vd-back-filter: blur(16px) saturate(155%) brightness(1.06);
+    --vd-text-halo: 0 0 6px rgb(0 0 0 / 0.6);
+    --vd-hi-line: rgb(255 255 255 / 0.2);
+    --vd-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.35);
+    --vd-shadow-hover: 0 4px 10px rgb(0 0 0 / 0.4);
+    --vd-drop: 0 14px 40px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3);
+    --vd-plate-shadow: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+    --vd-ink-inv: #111214;
+    --vd-plate: transparent;
+    --vd-plate-one: transparent;
+    --vd-vr-shadow: 0 30px 70px rgb(0 0 0 / 0.42), 0 6px 18px rgb(0 0 0 / 0.28);
+}
+
+:root[data-brand][data-theme='dark'] {
+    --g-veil: linear-gradient(135deg, rgb(14 14 16 / 0.86) 0%, rgb(28 28 30 / 0.76) 45%, rgb(24 24 26 / 0.74) 80%, rgb(20 20 22 / 0.72) 100%);
+}
+
+/* ---------- Clear glass: containers carry no data of their own ---------- */
+:is(.g-card, .g-banner, .g-tile) {
+    background: var(--vd-clear);
+    box-shadow: inset 0 1px 0 var(--vd-hi-line), 0 0 0 1px var(--vd-clear-line), var(--vd-plate-shadow);
+    -webkit-backdrop-filter: var(--vd-clear-filter);
+    backdrop-filter: var(--vd-clear-filter);
+}
+
+/* No rim and no sheen: nothing moves or shines behind a see-through surface. */
+:is(.g-card, .g-tile, .g-banner)::before,
+:is(.g-card, .g-tile)::after {
+    content: none;
+    display: none;
+}
+
+/* ---------- Frosted backing: only where there is text or data ---------- */
+:is(.g-sheet, .g-field, .g-select, .g-input, .g-msg--bot, .g-foot, .g-pop) {
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* The title sheet hugs its text and, like the containers, rests on the veil with a shadow. */
+.g-sheet {
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--vd-back-line), var(--vd-plate-shadow);
+}
+
+/* A sheet that fills its column (a side card) instead of hugging its text. */
+.g-sheet.vd-ancho {
+    width: auto;
+}
+
+/* Text blocks inside a clear container are cells with their own backing. A block that holds other text blocks is not one. */
+:is(.g-card, .g-banner, .g-tile) :where(h1, h2, h3, h4, p, li, dt, dd, legend, th, td, summary, figcaption, label):not(:has(h1, h2, h3, h4, p, li, dt, dd, legend, th, td, summary, figcaption, label, input, select, textarea, .g-field), .vd-panel *),
+/* A bare text leaf (a span, a link or a text button with no children) that is not inside a text block: grid headers, amounts, form labels. */
+:is(.g-card, .g-banner, .g-tile) :not(p, h1, h2, h3, h4, li, dt, dd, legend, th, td, summary, figcaption, .g-pill, .g-btn, .g-chip, .g-seg, .g-x, .g-alert, .vd-celda, .vd-nav-activa, label:not(:has(input, select, textarea, .g-field))) > :is(span, small, strong, b, em, a, button):not(:has(*), .g-pill, .g-btn, .g-chip, .g-x, .vd-nav-activa, .sr-only, .absolute, [hidden], .g-btn *, .g-chip *, .g-field *, .g-pill *, .g-seg *, .vd-celda *, .vd-panel *, :is(p, h1, h2, h3, h4, li, dt, dd, legend, th, td, summary, figcaption):not(:has(p, h1, h2, h3, h4, li, dt, dd, legend, th, td, summary, figcaption, label, input, select, textarea)) *),
+:is(.g-card, .g-banner, .g-tile) .vd-celda {
+    /* Inside a desktop table row (.vd-fila, .vd-cabecera, lg and up) the row is the backing: these variables turn the chip off. */
+    width: var(--vd-chip-width, fit-content);
+    max-width: 100%;
+    padding: var(--vd-chip-pad, 0.2rem 0.6rem);
+    border-radius: 10px;
+    background: var(--vd-chip-bg, var(--vd-back));
+    box-shadow: var(--vd-chip-ring, inset 0 0 0 1px var(--vd-back-line));
+    -webkit-backdrop-filter: var(--vd-chip-filter, var(--vd-back-filter));
+    backdrop-filter: var(--vd-chip-filter, var(--vd-back-filter));
+}
+
+/* A container that is itself a short text (a one-line notice) takes the backing. */
+:is(.g-card, .g-banner, .g-tile):where(p, span) {
+    background: var(--vd-back);
+}
+
+/* Direct leaves of a container (a counter next to a toolbar). */
+:is(.g-card, .g-banner, .g-tile) > :is(span, small, strong, b, em):not(:has(*), .g-pill, .vd-celda, .sr-only, [hidden]) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem;
+    border-radius: 10px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* Numeric and right-aligned cells stay at the end of their column; centered ones in the middle. */
+:is(.g-card, .g-banner, .g-tile) :is(.text-right, .vd-celda--fin) {
+    margin-left: auto;
+}
+
+:is(.g-card, .g-banner, .g-tile) .text-center:where(p, h1, h2, h3, li) {
+    margin-inline: auto;
+}
+
+/* Something already on its own backing does not take a second one (a pill, a button, a field label). */
+:is(.g-card, .g-banner, .g-tile) :is(.g-pill, .g-btn, .g-field, .g-seg, .g-chip) :where(p, h1, h2, h3, h4, li, span, label) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Alerts take the kit's own tint over the frosted backing (the kit draws every variant over --g-glass). */
+.g-alert {
+    --g-glass: var(--vd-back);
+    --g-blur: var(--vd-back-filter);
+    --g-bevel: inset 0 0 0 1px var(--vd-back-line);
+}
+
+/* ---------- Fields ---------- */
+:is(.g-field, .g-select, .g-input) {
+    border: 1px solid var(--vd-field-edge);
+    border-radius: 12px;
+}
+
+/* ---------- Pill buttons, option A (marca-ryr glass pills + the soft Segurex orange); R8: flat and quiet, no glow ---------- */
+:is(.g-btn, .g-chip, .g-x) {
+    border: 1px solid var(--vd-edge);
+    border-radius: 999px;
+    color: var(--g-ink);
+    background: var(--vd-back);
+    box-shadow: var(--vd-hi), var(--vd-shadow-sm);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+    transform: none;
+}
+
+/* One orange fill per screen: the primary action. */
+:is(.g-btn--primary, .vd-naranja) {
+    color: var(--vd-orange-ink);
+    background: var(--vd-orange);
+    border-color: var(--vd-orange-edge);
+    box-shadow: var(--vd-orange-shadow);
+}
+
+/* Neutral screens (sign-in, errors) never turn orange: the filled button takes the kit's ink pair, which flips with the theme. */
+.g-btn--ink {
+    color: var(--brand-button-fg, #fff);
+    background: var(--brand-button, #17191c);
+}
+
+:is(.g-btn, .g-chip):disabled,
+.g-btn[aria-disabled='true'] {
+    box-shadow: var(--vd-hi);
+    opacity: 0.72;
+}
+
+@media (hover: hover) {
+    :is(.g-btn, .g-chip, .g-x):hover:not(:disabled, [aria-disabled='true']) {
+        box-shadow: var(--vd-hi), var(--vd-shadow-hover);
+    }
+
+    :is(.g-btn--primary, .vd-naranja):hover:not(:disabled, [aria-disabled='true']) {
+        box-shadow: var(--vd-orange-hover);
+    }
+}
+
+:is(.g-btn, .g-chip, .g-x):active:not(:disabled, [aria-disabled='true']) {
+    transform: none;
+    box-shadow: var(--vd-press);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(.g-btn, .g-chip, .g-x, .g-seg button, .g-seg a) {
+        transition: box-shadow var(--g-dur-quick, 250ms) var(--g-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+    }
+}
+
+/* Segmented switch: a backing tray; the chosen option is the orange pill. */
+.g-seg {
+    border: 1px solid var(--vd-edge);
+    border-radius: 999px;
+    background: var(--vd-back);
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.g-seg :is(button, a) {
+    border: 1px solid transparent;
+    background: none;
+    box-shadow: none;
+}
+
+.g-seg :is(button[aria-pressed='true'], a[aria-current='page'], a[aria-current='true']) {
+    color: var(--vd-orange-ink);
+    background: var(--vd-orange);
+    border-color: var(--vd-orange-edge);
+    box-shadow: var(--vd-orange-shadow);
+}
+
+/* Counters in the tabs: solid badges, no blur, full opacity (light on dark ink, dark on light ink; dark on the orange tab). */
+.g-seg :is(button, a) .cifras {
+    display: inline-block;
+    min-width: 1.5rem;
+    margin-left: 0.4rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    text-align: center;
+    opacity: 1;
+    color: var(--vd-ink-inv);
+    background: var(--g-ink);
+}
+
+.g-seg :is(button[aria-pressed='true'], a[aria-current='page'], a[aria-current='true']) .cifras {
+    color: #ffffff;
+    background: #111214;
+}
+
+/* ---------- Status pills: orange A for the default, the kit's status colors on a backing for the rest ---------- */
+.g-pill {
+    padding: 2px 10px;
+    border: 1px solid var(--vd-orange-edge);
+    font-weight: 700;
+    color: var(--vd-orange-ink);
+    background: var(--vd-orange);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
+}
+
+.g-pill:is(.good, .warn, .crit) {
+    border-color: currentColor;
+    box-shadow: none;
+}
+
+.g-pill.good {
+    color: var(--g-good);
+    background: linear-gradient(var(--g-good-bg), var(--g-good-bg)), var(--vd-back);
+}
+
+.g-pill.warn {
+    color: var(--g-warn);
+    background: linear-gradient(var(--g-warn-bg), var(--g-warn-bg)), var(--vd-back);
+}
+
+.g-pill.crit {
+    color: var(--g-crit);
+    background: linear-gradient(var(--g-crit-bg), var(--g-crit-bg)), var(--vd-back);
+}
+
+/* ---------- Top bar: transparent, its content in islands ---------- */
+.g-topbar {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.vd-isla {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    border-radius: 999px;
+    background: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+/* The One logo of the neutral screens is a pale image: in the light scene it sits on a dark plate (white squares on #3A3C40 are above 10:1). */
+img[src$='one-cristal.png'] {
+    box-sizing: content-box;
+    padding: 6px 14px;
+    border-radius: 14px;
+    background: var(--vd-plate-one);
+}
+
+/* The menu island scrolls sideways on a phone; the bar itself would look like a stray line. */
+.vd-isla {
+    scrollbar-width: none;
+}
+
+.vd-isla::-webkit-scrollbar {
+    display: none;
+}
+
+/* The logo: white on a brand plate in the light scene, directly on the glass in the dark one. */
+.vd-placa {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    background: var(--vd-plate);
+}
+
+:root:not([data-theme='dark']) .vd-placa {
+    background: var(--vd-plate);
+}
+
+/* Active navigation entry: the orange pill. */
+.vd-nav-activa {
+    color: var(--vd-orange-ink);
+    background: var(--vd-orange);
+    border: 1px solid var(--vd-orange-edge);
+    box-shadow: var(--vd-orange-shadow);
+}
+
+/* ---------- Loose surfaces (.g-vidrio: sign-in card, footers, dialog, empty states) ---------- */
+.g-vidrio {
+    box-shadow:
+        var(--vd-vr-shadow),
+        inset 0 1px 0 rgb(255 255 255 / 0.55),
+        inset 0 0 0 1px var(--vd-back-line);
+}
+
+/* ---------- Focus: 2 px kit ink, measured against both glasses ---------- */
+:focus-visible {
+    outline: 2px solid var(--g-ink, currentColor);
+    outline-offset: 2px;
+}
+
+/* ---------- No GPU, reduced transparency, no backdrop-filter: the backing turns solid (higher contrast), nothing blurs ---------- */
+:root {
+    --vd-back-solid: rgb(232 232 230 / 0.94);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        --vd-back-solid: rgb(40 40 44 / 0.95);
+    }
+}
+
+:root[data-theme='dark'] {
+    --vd-back-solid: rgb(40 40 44 / 0.95);
+}
+
+html.sin-gpu:root {
+    --vd-back: var(--vd-back-solid);
+    --vd-back-filter: none;
+    --vd-clear-filter: none;
+    --vr-fondo: var(--vd-back-solid);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root:root {
+        --vd-back: var(--vd-back-solid);
+        --vd-back-filter: none;
+        --vd-clear-filter: none;
+        --vr-fondo: var(--vd-back-solid);
+    }
+}
+
+/* glass-segurex addition (not in Pedidos): a browser without backdrop-filter would show the .62 backing over a SHARP photo, which
+   the measurement never covered (it was taken through the blur). It gets the solid backing too; contrast only rises. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:root {
+        --vd-back: var(--vd-back-solid);
+        --vr-fondo: var(--vd-back-solid);
+    }
+}
+
+/* ---------- Phone list rows as cards (approved artifact v2): one frosted card per row, radius 14, a clear gap between cards ----------
+   `.vd-fila` marks the row element. From lg up the columns are unchanged. Inside the card the text is already on the backing, so the
+   per-cell backings step aside (they carry a high selector weight, hence !important here). Pills, buttons and fields keep their own look.
+   Contrast: the card is the same backing as a cell (the header table: light 9.66 / 7.61 / 5.70, dark 11.58 / 9.83 / 9.12); it only grows. */
+/* A read-only block of data (labels and values): one frosted panel, full width, with no cells inside. */
+.vd-panel {
+    border-radius: 12px;
+    background-color: var(--vd-back);
+    box-shadow: inset 0 0 0 1px var(--vd-back-line);
+    -webkit-backdrop-filter: var(--vd-back-filter);
+    backdrop-filter: var(--vd-back-filter);
+}
+
+.vd-panel :not(.g-pill, .g-btn, .g-chip, .g-x, .g-field, .g-alert, .g-seg, .g-pill *, .g-btn *, .g-chip *, .g-field *, .g-seg *) {
+    background: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* A chosen option (a radio card) shows it with a 2 px ink edge, not with a tint. */
+.vd-panel:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--g-ink);
+}
+
+@media (max-width: 1023.98px) {
+    .vd-fila {
+        margin: 0.5rem;
+        border: 0;
+        border-radius: 14px;
+        background-color: var(--vd-back);
+        box-shadow: inset 0 0 0 1px var(--vd-back-line);
+        -webkit-backdrop-filter: var(--vd-back-filter);
+        backdrop-filter: var(--vd-back-filter);
+    }
+
+    .vd-fila :not(.g-pill, .g-btn, .g-chip, .g-x, .g-field, .g-alert, .g-seg, [class*='accent-tint'], .g-pill *, .g-btn *, .g-chip *, .g-field *, .g-seg *) {
+        background: none !important;
+        box-shadow: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+}
+
+/* ---------- R8b: desktop tables, one frosted backing per row (approved by the user, 2026-11-26) ----------
+   From lg up a `.vd-fila` is a table row: one continuous backing across the full width, the row separator (its own border)
+   kept, no chip inside. The chip variables reach every descendant, so plain text loses its chip while pills, buttons, fields
+   and tinted detail panels keep their own look. `.vd-cabecera` is the column header row: the same backing plus the 7 % ink tint.
+   Only rows of a list card: a row inside an alert (Pedidos example: the failed orders in «Liberar») keeps the alert's tint. */
+@media (min-width: 1024px) {
+    .g-card :is(.vd-fila, .vd-cabecera) {
+        --vd-chip-width: auto;
+        --vd-chip-pad: 0;
+        --vd-chip-bg: none;
+        --vd-chip-ring: none;
+        --vd-chip-filter: none;
+        background-color: var(--vd-back);
+        -webkit-backdrop-filter: var(--vd-back-filter);
+        backdrop-filter: var(--vd-back-filter);
+    }
+
+    .vd-cabecera {
+        background-image: linear-gradient(var(--g-accent-tint), var(--g-accent-tint));
+    }
+
+    /* Leaf text buttons and links in a row keep the chip's padding (their click area and spacing), only the backing goes.
+       A button that wraps a whole row of cells (Pedidos example: «Registros») is not a leaf: its cells stay aligned with the header. */
+    :is(.vd-fila, .vd-cabecera) :is(a, button):not(:has(*)) {
+        --vd-chip-width: initial;
+        --vd-chip-pad: initial;
+    }
+}
+
+/* Order totals as a table: labels left, amounts right, thin separators, on one panel that fills its card. */
+.g-card > .vd-totales {
+    border-radius: inherit;
+}
+
+/* The halo only reinforces text that already sits on a backing; pills, buttons and fields keep their crisp text. */
+:is(.vd-fila, .vd-cabecera, .vd-totales) {
+    text-shadow: var(--vd-text-halo);
+}
+
+:is(.vd-fila, .vd-cabecera, .vd-totales) :is(.g-pill, .g-btn, .g-chip, .g-x, .g-field, .g-select, .g-input, .g-seg, input, select, textarea) {
+    text-shadow: none;
+}
+
+/* The status tabs scroll sideways without a stray bar; data tables keep theirs as the only cue. */
+.g-seg.overflow-x-auto {
+    scrollbar-width: none;
+}
+
+.g-seg.overflow-x-auto::-webkit-scrollbar {
+    display: none;
+}
+
+/* ---------- R8c: the neutral screens look like the app (the user, 2026-11-26: «aplica eso al inicio de sesión, el velo y el efecto
+   vidrio que está en la app») ----------
+   Sign-in, access denied, errors and offline keep data-brand='neutral' (no company, the One logo, the ink button), but take the app's
+   grey ink, lines and solid glass instead of the kit's navy ones, the app's veil (--vitrina-veil above) and one frosted card with no
+   chip inside, like the app's panels. The sign-in no longer runs the photo carousel, so the glass is on from the first frame.
+   Contrast, same method (worst pixel, real filter, frosted backing rgb(240 240 238 / .62) light, rgb(28 28 31 / .52) dark), on each of
+   the four Vitrina photos at 1440x900 and 375x812: light ink/soft/faint >= 9.66 / 7.61 / 5.70; dark >= 10.88 / 9.24 / 8.57;
+   the session notice (crit on its tint) 5.18 light, 5.72 dark. */
+/* Screen only: printing keeps glass.css's paper tokens (light ink on white) in either theme. */
+@media screen {
+    :root[data-brand='neutral'] {
+        --g-ink: #111214;
+        --g-ink-soft: #26282c;
+        --g-ink-faint: #3a3c40;
+        --g-line: rgb(47 48 50 / 0.14);
+        --g-line-strong: rgb(47 48 50 / 0.24);
+        --g-solid: linear-gradient(170deg, rgb(250 250 250 / 0.94), rgb(244 244 245 / 0.88));
+        --g-dialog: #fafafa;
+        --g-ground: #58595b;
+    }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+    :root[data-brand='neutral']:not([data-theme='light']) {
+        --g-ink: #f7f7f8;
+        --g-ink-soft: #e4e5e7;
+        --g-ink-faint: #dcdddf;
+        --g-line: rgb(255 255 255 / 0.12);
+        --g-line-strong: rgb(255 255 255 / 0.22);
+        --g-solid: linear-gradient(170deg, rgb(40 40 44 / 0.95), rgb(26 26 29 / 0.92));
+        --g-dialog: #26262a;
+        --g-ground: #2b2c2f;
+    }
+}
+
+@media screen {
+    :root[data-brand='neutral'][data-theme='dark'] {
+        --g-ink: #f7f7f8;
+        --g-ink-soft: #e4e5e7;
+        --g-ink-faint: #dcdddf;
+        --g-line: rgb(255 255 255 / 0.12);
+        --g-line-strong: rgb(255 255 255 / 0.22);
+        --g-solid: linear-gradient(170deg, rgb(40 40 44 / 0.95), rgb(26 26 29 / 0.92));
+        --g-dialog: #26262a;
+        --g-ground: #2b2c2f;
+    }
+}
+
+/* The card and the footer of a still Vitrina are frosted from the first frame, whatever the motion setting (without this, reduced
+   motion left the card as clear glass). No GPU keeps its solid glass (html.sin-gpu .g-vidrio weighs more). */
+.vitrina--quieta .g-vidrio {
+    background: var(--vr-fondo);
+    -webkit-backdrop-filter: var(--vr-filtro);
+    backdrop-filter: var(--vr-filtro);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .vitrina--quieta .g-vidrio {
+        background: var(--g-solid);
+    }
+}
+
+/* One frosted card: its text needs no chip of its own. */
+.vitrina .g-vidrio {
+    --vd-chip-width: auto;
+    --vd-chip-pad: 0;
+    --vd-chip-bg: none;
+    --vd-chip-ring: none;
+    --vd-chip-filter: none;
+}
+
+/* The session notice on the sign-in keeps its red tint (the chip rule used to paint it grey). */
+.vitrina .g-vidrio [role='alert'] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: var(--g-r-md, 12px);
+    background: var(--g-crit-bg);
+}
+
+/* R8c (pattern; Pedidos selectors, rename per app): when a screen puts its header in the top bar (the order, from xl up), the user's name steps aside until 2xl so the
+   client's name keeps room; Salir and the theme switch stay. */
+@media (min-width: 1280px) and (max-width: 1535.98px) {
+    .g-topbar:has(#vd-barra-centro > *) .vd-usuario-nombre {
+        display: none;
+    }
+}
+
+/* The in-page order header steps aside only once its copy is in the bar (Alpine has run): without JavaScript, or before it
+   boots, the page keeps its header. */
+@media (min-width: 1280px) {
+    body:has(#vd-barra-centro > *) .vd-encabezado-pedido {
+        display: none;
+    }
+}
+
+/* ==========================================================================================================================
+   Companion rules taken from Pedidos app.css (main, 2026-11-26). Ventana relies on them; they are generic to the kit.
+   Pedidos-only rules of app.css are NOT copied (see references/ventana.md «Pedidos examples»).
+   ========================================================================================================================== */
+
+/* Tabular figures: codes and amounts compare digit by digit. The tab counters above (.g-seg .cifras) use this class. */
+.cifras {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+/* A neutral page without the photo carousel (<body class="vitrina vitrina--quieta">, no .vitrina-slide children): nothing moves,
+   so the card and the footer take their glass from the first frame instead of waiting for the 56 s carousel rest. Contrast is the
+   sign-in table above (worst pixel over the veil, four Vitrina photos). */
+.vitrina.vitrina--quieta {
+    animation: none;
+    --vitrina-glass: 1;
+}
+
+/* No GPU: dialogs and footers take the kit's solid glass (the backing variables above already went solid). */
+html.sin-gpu :is(.g-foot, .g-dialog) {
+    background: var(--g-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Kit fix: the unlayered `.g-vidrio { position: relative }` beats the user agent's `position: fixed` of a modal <dialog>, which
+   then centers on the page instead of the viewport. Restore fixed for glass dialogs. */
+.g-dialog.g-vidrio {
+    position: fixed;
+}

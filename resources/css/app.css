@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+/*
+ * Ventana theme (glass-segurex v2.0-draft, references/ventana.md), load order:
+ * tokens -> glass -> vitrina -> vidrio-verdad -> the app's own components (tracker.css, @layer components)
+ * -> the app's Ventana adaptations (tracker-ventana.css, then gestion-ia.css and gestion-ia-panel.css, unlayered, win by specificity) -> ventana.css LAST, unlayered.
+ * The five kit files are verbatim copies of the skill's assets/css (2026-11-27). Never load cristal.css with Ventana.
+ */
+@import './tokens.css';
+@import './glass.css';
+@import './vitrina.css';
+@import './vidrio-verdad.css';
+@import './tracker.css';
+@import './tracker-ventana.css';
+@import './gestion-ia.css';
+@import './gestion-ia-panel.css';
+@import './ventana.css';
+
+/*
+ * Dark variant shared by Tailwind utilities and glass.css: follows the system
+ * unless <html data-theme> says otherwise (layout-snippets.md §2). The normal
+ * variant, not Cristal's permanent one: Ventana switches the whole app.
+ */
+@custom-variant dark {
+    @media (prefers-color-scheme: dark) {
+        &:not(:where([data-theme='light'], [data-theme='light'] *)) {
+            @slot;
+        }
+    }
+
+    &:where([data-theme='dark'], [data-theme='dark'] *) {
+        @slot;
+    }
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    /* Brand skill: Helvetica everywhere, no web fonts. */
+    --font-sans: Helvetica, Arial, 'Helvetica Neue', sans-serif;
+    --spacing-touch: 44px;
+}
