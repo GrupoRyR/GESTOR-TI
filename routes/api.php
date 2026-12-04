@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\GestionIaBridgeController;
+use App\Http\Controllers\Api\GestionIaBridgeProjectController;
 use App\Http\Controllers\Api\GestionIaBridgeTaskController;
 use App\Http\Controllers\Api\GestionIaDeploymentController;
 use App\Http\Controllers\Api\PanelItemController;
@@ -52,4 +53,9 @@ Route::prefix('v1/gestion-ia/bridge')->middleware(AuthenticateGestionIaToken::cl
             ->middleware(LimitRequestBody::class.':'.LimitRequestBody::DEFAULT_BYTES)->name('tasks.publish');
         Route::get('tasks/marks', [GestionIaBridgeTaskController::class, 'marks'])->name('tasks.marks');
         Route::post('tasks/marks/taken', [GestionIaBridgeTaskController::class, 'taken'])->name('tasks.taken');
+
+        // G6a (contract 1.4): every office's progress in one body (milestones and steps); what it stops sending is archived.
+        // The body is capped before it is decoded, as for the tasks.
+        Route::put('projects', [GestionIaBridgeProjectController::class, 'publish'])
+            ->middleware(LimitRequestBody::class.':'.LimitRequestBody::DEFAULT_BYTES)->name('projects.publish');
     });

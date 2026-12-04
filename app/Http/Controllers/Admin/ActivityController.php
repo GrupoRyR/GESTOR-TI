@@ -40,6 +40,8 @@ class ActivityController extends Controller
         // G4b: the hub's bridge publishing the owner's to-dos and taking back the «Hecho» marks (counts only).
         'tasks_published' => 'El centro publicó los pendientes del dueño',
         'task_marks_taken' => 'El centro recogió marcas «Hecho»',
+        // G6a: the hub's bridge publishing every office's progress (counts only).
+        'projects_published' => 'El centro publicó el avance de los proyectos',
     ];
 
     /** @var array<string, array<string, string>> short class name => event => Spanish title, for events whose name is generic */
