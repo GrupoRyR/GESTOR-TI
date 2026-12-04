@@ -5,6 +5,7 @@ namespace App\Http\Requests\Api;
 use App\Models\GestionIaMilestone;
 use App\Models\GestionIaProject;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 /**
@@ -41,6 +42,59 @@ class PublishGestionIaProjectsRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * The shape is checked before the rules run: the validator expands every wildcard rule over every element even when
+     * a `max` or `list` rule already failed, so an oversized list (thousands of items fit in 1 MiB) would cost quadratic
+     * work (`distinct`) and a huge answer, and a map where a list belongs would echo its keys in `fields`. Here a list
+     * over its limit or a map where a list belongs is refused at once, naming its place by list indexes only. Any root
+     * field other than `offices` is refused too.
+     *
+     * @throws ValidationException
+     */
+    protected function prepareForValidation(): void
+    {
+        foreach (array_keys($this->json()->all()) as $key) {
+            if ($key !== 'offices') {
+                throw ValidationException::withMessages([self::rootKey($key) => 'This field is not part of the contract.']);
+            }
+        }
+
+        $offices = $this->input('offices');
+        self::checkList($offices, 'offices', GestionIaProject::MAX_OFFICES);
+        foreach (is_array($offices) ? $offices : [] as $o => $office) {
+            if (! is_array($office)) {
+                continue;
+            }
+            self::checkList($office['apps'] ?? null, "offices.$o.apps", GestionIaProject::MAX_APPS);
+            self::checkList($office['milestones'] ?? null, "offices.$o.milestones", GestionIaMilestone::MAX_MILESTONES);
+            foreach (is_array($office['milestones'] ?? null) ? $office['milestones'] : [] as $m => $milestone) {
+                if (is_array($milestone)) {
+                    self::checkList($milestone['steps'] ?? null, "offices.$o.milestones.$m.steps", GestionIaMilestone::MAX_STEPS);
+                }
+            }
+        }
+    }
+
+    /** @throws ValidationException */
+    private static function checkList(mixed $value, string $place, int $max): void
+    {
+        if (! is_array($value)) {
+            return; // absent or not an array: the rules answer that, with no wildcard to expand
+        }
+        if (! array_is_list($value)) {
+            throw ValidationException::withMessages([$place => 'The field must be a list.']);
+        }
+        if (count($value) > $max) {
+            throw ValidationException::withMessages([$place => "The field must not have more than {$max} items."]);
+        }
+    }
+
+    /** A root key as the error names it: the hub's own key when it is short and plain, otherwise a fixed word. */
+    private static function rootKey(string|int $key): string
+    {
+        return is_string($key) && preg_match('/^[a-z_]{1,20}$/', $key) === 1 ? $key : 'body';
     }
 
     /**
@@ -122,6 +176,11 @@ class PublishGestionIaProjectsRequest extends FormRequest
                         $seen[$id] = true;
                     }
 
+                    // `prohibited_unless` and `required_with` let an empty object through: it is no blocker at all.
+                    if (($milestone['blocked_by'] ?? null) === []) {
+                        $validator->errors()->add("offices.$o.milestones.$m.blocked_by", 'The blocker must not be empty.');
+                    }
+
                     $progress = $milestone['progress'] ?? null;
                     if (is_numeric($progress) && (float) $progress === 100.0 && ($milestone['status'] ?? null) !== GestionIaMilestone::STATUS_DONE) {
                         $validator->errors()->add("offices.$o.milestones.$m.progress", 'The progress can be 100 only when the milestone is done.');
@@ -150,7 +209,7 @@ class PublishGestionIaProjectsRequest extends FormRequest
                 'status' => (string) $milestone['status'],
                 'progress' => (int) $milestone['progress'],
                 'target' => isset($milestone['target']) ? (string) $milestone['target'] : null,
-                'blocked_by' => isset($milestone['blocked_by']) ? [
+                'blocked_by' => ! empty($milestone['blocked_by']) ? [
                     'kind' => (string) $milestone['blocked_by']['kind'],
                     'who' => (string) $milestone['blocked_by']['who'],
                     'reason' => (string) $milestone['blocked_by']['reason'],

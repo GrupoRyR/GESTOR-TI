@@ -891,7 +891,7 @@ that match no app of the Tracker (see «The `apps` mapping»).
 | `status` | string | required; `planned`, `in_progress`, `blocked` or `done` |
 | `progress` | integer | required; 0 to 100; `100` only when `status` is `done` (a `done` milestone may say less) |
 | `target` | string\|null | optional; the target date, `YYYY-MM-DD` |
-| `blocked_by` | object\|null | **required when `status` is `blocked`, refused otherwise** (`null` or absent is fine then) |
+| `blocked_by` | object\|null | **required when `status` is `blocked`, refused otherwise** (`null` or absent is fine then); an empty object is always refused |
 | `steps` | step[] | required (may be empty); at most 15 |
 
 `blocked_by`, every field required:
@@ -912,7 +912,9 @@ that match no app of the Tracker (see «The `apps` mapping»).
 | `status` | string | required; `pending`, `in_progress` or `done` |
 | `pendiente` | string\|null | optional; the id of one of the owner's tasks (contract 1.3, the same id rule); see «The `pendiente` link» |
 
-Any other field, at any level, is refused. Characters are counted as characters, not bytes. Surrounding spaces of each
+Any other field, at any level (the root included: only `offices`), is refused. A list over its limit, or an object
+where a list belongs, is refused at once with that one error (for example `fields.offices`), before its items are
+checked. Characters are counted as characters, not bytes. Surrounding spaces of each
 text are trimmed and an empty optional text becomes `null`, as on every Tracker route. No error message repeats a sent
 value: the `fields` keys name the place only (for example `offices.0.milestones.1.blocked_by`).
 

@@ -711,6 +711,62 @@ class GestionIaBridgeProjectsApiTest extends TestCase
         $this->assertStringNotContainsString('DISTINTIVO', implode("\n", $logs->getArrayCopy()));
     }
 
+    // ---- Review fixes (security review, round 1) ----------------------------------------------------------------------
+
+    public function test_an_empty_blocked_by_is_refused_with_any_status(): void
+    {
+        foreach (['planned', 'blocked'] as $status) {
+            foreach ([[], new \stdClass] as $empty) {
+                $this->publish([$this->office('ejemplo', ['milestones' => [$this->milestone('meta', ['status' => $status, 'blocked_by' => $empty])]])])
+                    ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['offices.0.milestones.0.blocked_by']]]);
+            }
+        }
+        $this->assertSame(0, GestionIaProject::query()->count());
+
+        // `null` is still fine on a milestone that is not blocked.
+        $this->publish([$this->office('ejemplo', ['milestones' => [$this->milestone('meta', ['blocked_by' => null])]])])->assertOk();
+    }
+
+    public function test_an_oversized_list_is_refused_before_its_items_are_checked(): void
+    {
+        $offices = array_fill(0, 5000, ['office' => 'a1']);
+
+        $response = $this->publish($offices)->assertStatus(422);
+        $this->assertSame(['offices'], array_keys($response->json('error.fields')));
+
+        $nested = [
+            [$this->office('ejemplo', ['milestones' => array_fill(0, 500, ['id' => 'm'])])], 'offices.0.milestones',
+            [$this->office('ejemplo', ['apps' => array_fill(0, 500, 'APP-1')])], 'offices.0.apps',
+            [$this->office('ejemplo', ['milestones' => [$this->milestone('meta', ['steps' => array_fill(0, 500, ['title' => 'p'])])]])], 'offices.0.milestones.0.steps',
+        ];
+        for ($i = 0; $i < count($nested); $i += 2) {
+            $response = $this->publish($nested[$i])->assertStatus(422);
+            $this->assertSame([$nested[$i + 1]], array_keys($response->json('error.fields')));
+        }
+    }
+
+    public function test_a_map_where_a_list_belongs_never_echoes_its_keys(): void
+    {
+        $key = 'CLAVE-DISTINTIVA-'.str_repeat('x', 200);
+
+        foreach ([
+            ['offices' => [$key => $this->office('ejemplo')]],
+            ['offices' => [$this->office('ejemplo', ['milestones' => [$key => $this->milestone('meta')]])]],
+            ['offices' => [$this->office('ejemplo', ['milestones' => [$this->milestone('meta', ['steps' => [$key => $this->step()]])]])]],
+        ] as $body) {
+            $content = (string) $this->api('PUT', '/projects', $body)->assertStatus(422)->getContent();
+            $this->assertStringNotContainsString('DISTINTIVA', $content);
+        }
+        $this->assertSame(0, GestionIaProject::query()->count());
+    }
+
+    public function test_an_unknown_top_level_field_is_refused(): void
+    {
+        $this->api('PUT', '/projects', ['offices' => [$this->office('ejemplo')], 'otro' => 1])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['otro']]]);
+        $this->assertSame(0, GestionIaProject::query()->count());
+    }
+
     public function test_a_validation_error_never_echoes_a_sent_text(): void
     {
         $body = (string) $this->publish([$this->office('ejemplo', ['milestones' => [$this->milestone('meta', [
