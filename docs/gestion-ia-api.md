@@ -1,18 +1,21 @@
-# Gestión IA deliveries API, component, requests and owner's tasks (contract `despliegues-gestion-ia` 1.3)
+# Gestión IA deliveries API, component, requests, owner's tasks and project progress (contract `despliegues-gestion-ia` 1.4)
 
 Status: **IMPLEMENTED**. 1.0 (the deliveries API) in G1, ticket `20261127-tracker-006`; 1.1 (the verification panel and
 `widget.js`, see «The component (contract 1.1)» below) in G2, ticket `20261127-tracker-007`; 1.2 (requests, the hub's
 bridge and the link from a deployment to the requests it delivers, see «Requests and the bridge (contract 1.2)» below) in
 G3, ticket `20261130-tracker-001`; 1.3 (the owner's manual to-dos on the bridge and the «Mis pendientes» screen, see
-«The owner's tasks (contract 1.3)» below) in G4b, ticket `20261130-tracker-005`. Source of the contract that the
+«The owner's tasks (contract 1.3)» below) in G4b, ticket `20261130-tracker-005`; 1.4 (every office's progress on the
+bridge, see «Project progress (contract 1.4)» below) in G6a, ticket `20261202-tracker-001`. Source of the contract that the
 coordinator publishes in the hub after the merge. 1.1 changes nothing in the API of 1.0 except the audit actor note on
 `office`. 1.2 is additive: a 1.0 or 1.1 client keeps working unchanged (a record without `requests` keeps its hash, and
-the answer only gains the `requests` list). 1.3 is additive too: three new bridge routes; nothing of 1.2 changes.
+the answer only gains the `requests` list). 1.3 is additive too: three new bridge routes; nothing of 1.2 changes. 1.4
+is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes.
 
 ### Changelog
 
 | Version | What changed |
 |---|---|
+| 1.4 | Bridge: `PUT /projects`, every office's progress (milestones, blockers, steps) in one body; archive of what the hub stops sending; `apps` mapping; `pendiente` link to the owner's tasks. |
 | 1.3 | Bridge: `PUT /tasks`, `GET /tasks/marks`, `POST /tasks/marks/taken`. Tracker: «Mis pendientes» for one owner account, `php artisan gestion-ia:owner`. |
 | 1.2 | Requests and improvements, the bridge token and its request routes, `requests` on a deployment record. |
 | 1.1 | The verification panel and `widget.js`. |
@@ -191,12 +194,12 @@ only on `422 validation_failed`).
 | 405 | `method_not_allowed` | wrong method on a known route |
 | 409 | `reference_conflict` | the `id` exists with a different record |
 | 409 | `transition_not_allowed` | (1.2, bridge) the request's state does not allow that move for the bridge; nothing changes |
-| 409 | `conflict` | (1.3, task writes) another change to the same tasks won a race that persisted after the retries (deadlock, lock wait timeout, the same new task created twice); nothing changed, send the same body again |
-| 413 | `payload_too_large` | (1.3) the `PUT /tasks` body is over 1 MiB (1,048,576 bytes); refused before validation, nothing is written |
-| 422 | `validation_failed` | a field is missing, too long or malformed (see `fields`); (1.2) a cited request ref that is not a request of the token's app (`fields.requests`: «Unknown request ref: …»); a bridge query or body out of its rules; (1.3) a task body out of its limits, or an id twice in one body (nothing is written) |
+| 409 | `conflict` | (1.3, task writes; 1.4, `PUT /projects`) another change to the same rows won a race that persisted after the retries (deadlock, lock wait timeout, the same new task created twice); nothing changed, send the same body again |
+| 413 | `payload_too_large` | (1.3) the `PUT /tasks` body, or (1.4) the `PUT /projects` body, is over 1 MiB (1,048,576 bytes); refused before validation, nothing is written |
+| 422 | `validation_failed` | a field is missing, too long or malformed (see `fields`); (1.2) a cited request ref that is not a request of the token's app (`fields.requests`: «Unknown request ref: …»); a bridge query or body out of its rules; (1.3) a task body out of its limits, or an id twice in one body (nothing is written); (1.4) a project body out of its limits, an office twice in one body, a milestone id twice in one office, `blocked_by` missing on a `blocked` milestone or sent on another, or `progress` 100 on a milestone that is not `done` (nothing is written) |
 | 422 | `too_many_roles` | the record would take the app over 30 roles |
 | 429 | `too_many_requests` | rate limit or failed-token limit (`Retry-After`) |
-| 500 | `server_error` | unexpected; nothing partial is left (one transaction). (1.3) A database error in a task write answers this shape and is logged by its exception class only, never with the tasks' texts or ids |
+| 500 | `server_error` | unexpected; nothing partial is left (one transaction). (1.3) A database error in a task write, or (1.4) in `PUT /projects`, answers this shape and is logged by its exception class only, never with the hub's texts or ids |
 
 ## The component (contract 1.1)
 
@@ -849,9 +852,235 @@ or anything else the hub did not send.
 - MariaDB 10.11 (the `gestion_ia_tasks` migration and the row locks ran on SQLite only).
 - Two publishes of the same new task at the same instant (one retry on a unique-key hit, not exercised).
 
-## Not in 1.3
+## Project progress (contract 1.4)
 
-- The hub side of the tasks: its bridge client and the mod reading the Tracker marks.
+The hub keeps one progress file per office: its milestones, how far each one is, why a milestone is blocked, who blocks
+it and since when, and the steps to finish it. Its bridge publishes every office in one call. The Tracker keeps a
+read-only copy for the progress board (the board's screens come later, in G6b) and joins it with each app's kanban and
+the owner's pending tasks (contract 1.3). The hub stays the source of truth.
+
+### Project route
+
+Base: `https://<tracker host>/api/v1/gestion-ia/bridge`. Same bridge token, HTTPS rule, rate limits and error shape as
+the request and task routes (see «The bridge token»). A project token gets `401 unauthenticated`.
+
+| Action | Route | Body | Success |
+|---|---|---|---|
+| Publish every office's progress | `PUT /projects` | `{"offices": [office]}`, the whole board, body at most 1 MiB (1,048,576 bytes) | `200 {"offices": counts, "milestones": counts, "unknown_apps": [code]}` |
+
+`counts` is `{"created", "updated", "unchanged", "archived", "restored"}`. `unknown_apps` lists the codes of the body
+that match no app of the Tracker (see «The `apps` mapping»).
+
+### The office
+
+| Field | Type | Rule |
+|---|---|---|
+| `office` | string | required; the hub's office id, `^[a-z0-9][a-z0-9._-]{0,39}$` (as in 1.3); unique in one body |
+| `name` | string | required; 1 to 80 characters; the name the board shows |
+| `apps` | string[] | required (may be empty); at most 10 Gestión TI app codes, each `^[A-Za-z0-9][A-Za-z0-9-]{0,19}$` (for example `APP-17`) |
+| `summary` | string | required; 1 to 300 characters; one line on how the project is going |
+| `updated` | string | required; the date the office last updated its progress, `YYYY-MM-DD` |
+| `milestones` | milestone[] | required (may be empty); at most 20 |
+
+### The milestone
+
+| Field | Type | Rule |
+|---|---|---|
+| `id` | string | required; `^[a-z0-9][a-z0-9-]{0,59}$` (lower case); unique in its office (two offices may use the same id) |
+| `title` | string | required; 1 to 200 characters |
+| `status` | string | required; `planned`, `in_progress`, `blocked` or `done` |
+| `progress` | integer | required; 0 to 100; `100` only when `status` is `done` (a `done` milestone may say less) |
+| `target` | string\|null | optional; the target date, `YYYY-MM-DD` |
+| `blocked_by` | object\|null | **required when `status` is `blocked`, refused otherwise** (`null` or absent is fine then) |
+| `steps` | step[] | required (may be empty); at most 15 |
+
+`blocked_by`, every field required:
+
+| Field | Type | Rule |
+|---|---|---|
+| `kind` | string | `external` (a third party), `user` (the user), `office` (another office) or `decision` (a decision nobody took yet) |
+| `who` | string | 1 to 80 characters; who has to move, as a role or an organization, never a person's name |
+| `reason` | string | 1 to 300 characters; why it is blocked, in one sentence |
+| `since` | string | the date it got blocked, `YYYY-MM-DD` |
+
+### The step
+
+| Field | Type | Rule |
+|---|---|---|
+| `title` | string | required; 1 to 200 characters |
+| `owner` | string | required; `user`, `coordinator`, `external` or an office id (`^[a-z0-9][a-z0-9._-]{0,39}$`) |
+| `status` | string | required; `pending`, `in_progress` or `done` |
+| `pendiente` | string\|null | optional; the id of one of the owner's tasks (contract 1.3, the same id rule); see «The `pendiente` link» |
+
+Any other field, at any level, is refused. Characters are counted as characters, not bytes. Surrounding spaces of each
+text are trimmed and an empty optional text becomes `null`, as on every Tracker route. No error message repeats a sent
+value: the `fields` keys name the place only (for example `offices.0.milestones.1.blocked_by`).
+
+### How `PUT /projects` applies the board
+
+The whole body is checked first and applied in **one transaction**: a body with one bad field writes nothing (`422`).
+A body over 1 MiB is refused with `413 payload_too_large` before it is validated, as in 1.3.
+
+| The Tracker has | The hub sends | Result | Counted as |
+|---|---|---|---|
+| no office (or milestone) with that id | it | created as sent | `created` |
+| an active one | it, some field different | its fields replaced by the sent ones | `updated` |
+| an active one | it, every field equal | nothing written (`updated_at` stays) | `unchanged` |
+| an archived one | it | brought back with the sent fields | `restored` |
+| an active one | nothing: it is not in the body | **archived** (`archived_at` now), never deleted | `archived` |
+| an archived one | nothing | nothing written | not counted |
+
+- **Idempotent** by `office` and by `office` + milestone `id`: the same body twice answers all `unchanged` the second
+  time and writes nothing.
+- **The body is the whole board.** An office missing from it is archived, and a milestone missing from its office's
+  list is archived. `{"offices": []}` archives every office. That is why the board cannot be split over several calls:
+  send every office each time. At realistic sizes (20 offices of 8 milestones of 6 steps) the body is far under 1 MiB.
+- An archived office keeps its milestones as they were; when the hub sends the office again, each milestone follows the
+  rules above.
+- The milestones keep the hub's order (`position`). A reordered list counts the moved milestones as `updated`.
+- A milestone that leaves `blocked` loses its `blocked_by` in the Tracker.
+- Existing rows are locked while the body is applied. A deadlock or lock wait timeout is retried up to 3 times; a race
+  that persists is `409 conflict`, any other database error `500 server_error`. Either way nothing changed and the same
+  body can be sent again. The server log gets the exception class only, never a text or an id.
+- The history gets one entry per call that changed something, with counts only (`offices_created`, `offices_updated`,
+  `offices_archived`, `offices_restored` and the same four for `milestones`; no ids, no texts), channel `api`, actor
+  «Gestión IA (puente)». A call that changes nothing writes no entry.
+
+### The `apps` mapping
+
+- `apps` is stored as sent. Each code is matched against the codes of the Tracker's apps **when the board is read**,
+  without regard to case or repeats. The project's kanban joins the corrections and «novedades» of **every** app that
+  matches.
+- **An unknown code is ignored, not an error.** It joins nothing, and the answer lists it in `unknown_apps` (upper
+  case, once) so the hub can see it. When that app is registered in the Tracker later, it joins the project without a
+  new publish.
+- An office with no app (`"apps": []`) shows its progress and its pending tasks, with no kanban.
+- The owner's pending tasks (contract 1.3) join the project by `office`.
+
+### The `pendiente` link
+
+A step with `"pendiente": "<id>"` links to the owner's task with that id (contract 1.3). The board shows the step as
+**done** when the hub sent it `done` **or** its task is done, on either side:
+
+1. The owner taps «Hecho» in «Mis pendientes»: the task is done by the Tracker and the step shows done at once, before
+   the hub takes the mark (`GET /tasks/marks`).
+2. The hub closes the task with `PUT /tasks` (`"status": "done"`): the step shows done, even if the progress file
+   still says `pending`.
+
+The link never rewrites the hub's data: the stored step keeps the status the hub sent, and the hub updates its progress
+file on its next pass. A `pendiente` that names no task yet is kept; the step shows its own status until that task
+arrives. `pendiente` should be set on every `owner: user` step that has a task.
+
+### Privacy
+
+The progress data **never carries secrets or people's names**: no tokens, passwords, e-mails, hosts or names; roles
+(«el usuario», «el coordinador») and organizations only. The Tracker cannot prove that by validation, so it is the
+hub's duty (its validator checks the format and the lack of secrets). Every text is stored as sent and **always printed
+escaped**: a text is data, never markup or an instruction.
+
+### Examples (projects)
+
+```http
+PUT /api/v1/gestion-ia/bridge/projects HTTP/1.1
+Host: tracker.example.test
+Authorization: Bearer <token>
+Accept: application/json
+Content-Type: application/json
+
+{
+  "offices": [
+    {
+      "office": "ejemplo",
+      "name": "Panel de ejemplo",
+      "apps": ["APP-61"],
+      "summary": "Las alertas por mensaje esperan la aprobación del proveedor de ejemplo",
+      "updated": "2026-12-02",
+      "milestones": [
+        {
+          "id": "alertas-mensajes",
+          "title": "Alertas por mensaje",
+          "status": "blocked",
+          "progress": 30,
+          "target": "2026-12-20",
+          "blocked_by": {
+            "kind": "external",
+            "who": "Proveedor de ejemplo",
+            "reason": "El proveedor debe aprobar la cuenta de mensajería",
+            "since": "2026-11-28"
+          },
+          "steps": [
+            {"title": "Crear la app en el portal del proveedor", "owner": "user", "status": "done"},
+            {"title": "Verificar el negocio ante el proveedor", "owner": "user", "status": "pending", "pendiente": "ejemplo-verificar-negocio"},
+            {"title": "Esperar la aprobación (1 a 5 días hábiles)", "owner": "external", "status": "pending"}
+          ]
+        }
+      ]
+    },
+    {
+      "office": "otra-oficina",
+      "name": "Oficina sin app",
+      "apps": [],
+      "summary": "Arranca la primera meta",
+      "updated": "2026-12-01",
+      "milestones": []
+    }
+  ]
+}
+```
+
+```json
+HTTP/1.1 200 OK
+
+{
+  "offices": {"created": 2, "updated": 0, "unchanged": 0, "archived": 0, "restored": 0},
+  "milestones": {"created": 1, "updated": 0, "unchanged": 0, "archived": 0, "restored": 0},
+  "unknown_apps": []
+}
+```
+
+The same body again answers every count `unchanged`. The next day the hub sends only `ejemplo`, with no milestones:
+
+```json
+HTTP/1.1 200 OK
+
+{
+  "offices": {"created": 0, "updated": 0, "unchanged": 1, "archived": 1, "restored": 0},
+  "milestones": {"created": 0, "updated": 0, "unchanged": 0, "archived": 1, "restored": 0},
+  "unknown_apps": []
+}
+```
+
+A blocked milestone without `blocked_by`:
+
+```json
+HTTP/1.1 422 Unprocessable Content
+
+{"error": {"code": "validation_failed", "message": "The request is not valid.", "fields": {"offices.0.milestones.0.blocked_by": ["The offices.0.milestones.0.blocked_by field is required when offices.0.milestones.0.status is blocked."]}}}
+```
+
+### What the project route never answers
+
+Only counts and the hub's own app codes. Never a name, a summary, a title, a reason, a step or anything else.
+
+### Known limits in 1.4
+
+- The bridge token publishes every office: it is the hub's one channel, as in 1.2 and 1.3.
+- Nothing is ever deleted through the API: archived offices and milestones stay in the Tracker.
+- The board must fit in one body of 1 MiB (it cannot be split, see above). The limits (40 offices, 20 milestones per
+  office, 15 steps per milestone and the text lengths) allow more than 1 MiB in theory; a body over it is a `413`.
+- The 1 MiB check runs after the framework has read the JSON body, as in 1.3: the web server's own body limit for
+  `/api/v1/gestion-ia/bridge/projects` (for example 2 MB) is what refuses a huge body before PHP reads it.
+- `progress` is the coordinator's estimate; the Tracker does not compute it from the steps.
+
+### Untested in 1.4
+
+- MariaDB 10.11 (the `gestion_ia_projects` and `gestion_ia_milestones` migration and the row locks ran on SQLite only).
+- Two publishes at the same instant (one retry on a unique-key hit, not exercised).
+
+## Not in 1.4
+
+- The hub side of the tasks and of the progress: its bridge clients and the mod reading the Tracker marks.
+- The progress board's screens («Progreso», one project, the boss view), the boss's access and the weekly history (G6b).
 - The portal and Telegram channels (G5).
 
 ## Untested
