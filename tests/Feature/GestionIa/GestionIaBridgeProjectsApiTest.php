@@ -762,8 +762,20 @@ class GestionIaBridgeProjectsApiTest extends TestCase
 
     public function test_an_unknown_top_level_field_is_refused(): void
     {
-        $this->api('PUT', '/projects', ['offices' => [$this->office('ejemplo')], 'otro' => 1])
-            ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['otro']]]);
+        $content = (string) $this->api('PUT', '/projects', ['offices' => [$this->office('ejemplo')], 'otro' => 1])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['body']]])->getContent();
+        $this->assertStringNotContainsString('otro', $content);
+        $this->assertSame(0, GestionIaProject::query()->count());
+    }
+
+    public function test_only_a_json_body_without_query_parameters_is_read(): void
+    {
+        $body = ['offices' => [$this->office('ejemplo')]];
+
+        $this->api('PUT', '/projects?extra=1', $body)->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['body']]]);
+        $this->withHeaders(['Accept' => 'application/json', 'Authorization' => 'Bearer '.$this->token])
+            ->put(self::BASE.'/projects', $body, ['HTTPS' => 'on'])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['body']]]);
         $this->assertSame(0, GestionIaProject::query()->count());
     }
 

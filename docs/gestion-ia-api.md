@@ -912,7 +912,8 @@ that match no app of the Tracker (see «The `apps` mapping»).
 | `status` | string | required; `pending`, `in_progress` or `done` |
 | `pendiente` | string\|null | optional; the id of one of the owner's tasks (contract 1.3, the same id rule); see «The `pendiente` link» |
 
-Any other field, at any level (the root included: only `offices`), is refused. A list over its limit, or an object
+Any other field, at any level, is refused. The body must be JSON with the one root field `offices` and no query
+parameters; anything else is a `422` on `fields.body`. A list over its limit, or an object
 where a list belongs, is refused at once with that one error (for example `fields.offices`), before its items are
 checked. Characters are counted as characters, not bytes. Surrounding spaces of each
 text are trimmed and an empty optional text becomes `null`, as on every Tracker route. No error message repeats a sent

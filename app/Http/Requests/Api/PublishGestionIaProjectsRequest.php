@@ -48,17 +48,17 @@ class PublishGestionIaProjectsRequest extends FormRequest
      * The shape is checked before the rules run: the validator expands every wildcard rule over every element even when
      * a `max` or `list` rule already failed, so an oversized list (thousands of items fit in 1 MiB) would cost quadratic
      * work (`distinct`) and a huge answer, and a map where a list belongs would echo its keys in `fields`. Here a list
-     * over its limit or a map where a list belongs is refused at once, naming its place by list indexes only. Any root
-     * field other than `offices` is refused too.
+     * over its limit or a map where a list belongs is refused at once, naming its place by list indexes only. A body
+     * that is not JSON, has another root field or comes with query parameters is refused too.
      *
      * @throws ValidationException
      */
     protected function prepareForValidation(): void
     {
-        foreach (array_keys($this->json()->all()) as $key) {
-            if ($key !== 'offices') {
-                throw ValidationException::withMessages([self::rootKey($key) => 'This field is not part of the contract.']);
-            }
+        // Only a JSON body is read (the 1 MiB cap measures it), with nothing else at its root and no query parameters,
+        // which input() would merge in. The error names the body, never a sent key.
+        if (! $this->isJson() || $this->query->count() > 0 || array_keys($this->json()->all()) !== ['offices']) {
+            throw ValidationException::withMessages(['body' => 'The body must be a JSON object with the one field `offices`.']);
         }
 
         $offices = $this->input('offices');
@@ -89,12 +89,6 @@ class PublishGestionIaProjectsRequest extends FormRequest
         if (count($value) > $max) {
             throw ValidationException::withMessages([$place => "The field must not have more than {$max} items."]);
         }
-    }
-
-    /** A root key as the error names it: the hub's own key when it is short and plain, otherwise a fixed word. */
-    private static function rootKey(string|int $key): string
-    {
-        return is_string($key) && preg_match('/^[a-z_]{1,20}$/', $key) === 1 ? $key : 'body';
     }
 
     /**
