@@ -18,6 +18,7 @@ use App\Http\Controllers\CorrectionImageController;
 use App\Http\Controllers\GestionIa\DeploymentController as GestionIaDeploymentController;
 use App\Http\Controllers\GestionIa\PanelController;
 use App\Http\Controllers\GestionIa\PanelRequestController;
+use App\Http\Controllers\GestionIa\ProgressController;
 use App\Http\Controllers\GestionIa\ProjectRoleController;
 use App\Http\Controllers\GestionIa\RequestController as GestionIaRequestController;
 use App\Http\Controllers\GestionIa\TaskController as GestionIaTaskController;
@@ -138,6 +139,11 @@ Route::middleware(['auth', EnsureIdentityIsValid::class, 'can:view-gestion-ia'])
     Route::get('solicitudes', [GestionIaRequestController::class, 'index'])->name('requests.index');
     Route::get('solicitudes/{requestId}', [GestionIaRequestController::class, 'show'])->whereNumber('requestId')->name('requests.show');
     Route::get('solicitudes/{requestId}/captura', [GestionIaRequestController::class, 'image'])->whereNumber('requestId')->name('requests.image');
+    // G6b «Progreso»: the progress board, read only, same gate (Admin and Gerencia). An office is the hub's office id
+    // (contract 1.4 rule); an unknown or archived one is a 404.
+    Route::get('progreso', [ProgressController::class, 'index'])->name('progress.index');
+    Route::get('progreso/presentar', [ProgressController::class, 'present'])->name('progress.present');
+    Route::get('progreso/oficina/{office}', [ProgressController::class, 'show'])->where('office', '[a-z0-9][a-z0-9._-]{0,39}')->name('progress.show');
 
     Route::middleware('can:manage-gestion-ia')->group(function () {
         // G2: only an admin changes a verification once it was sent, by putting the check back to pending.
