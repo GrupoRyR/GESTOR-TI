@@ -1,0 +1,151 @@
+# Minimal CI of Gestión TI, from the offices hub template plantillas/ci/laravel-ci.yml (hub commit f36c6c3).
+# Two jobs in parallel: style, the suite on SQLite, the front-end build and the JS tests; and the migrations plus the
+# tests of the PHPUnit group `mysql` on MariaDB 10.11, the production engine.
+#
+# The jobs never copy .env.example: the minimal environment (APP_ENV, APP_URL, a throwaway APP_KEY) is set here, so
+# the tests do not depend on what .env.example holds.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new commit on the same branch or pull request cancels the older, superseded run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Job 1: style, the whole suite on SQLite (as phpunit.xml defines it), the front-end build and the JS tests.
+  quality:
+    name: Pint, tests (SQLite) and build
+    runs-on: ubuntu-latest
+    # A stuck run fails here instead of at GitHub's 6-hour default.
+    timeout-minutes: 15
+    env:
+      # Minimal test environment. Process variables win over phpunit.xml (its <env> entries are not forced).
+      APP_ENV: testing
+      APP_URL: http://localhost
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          # What composer.lock asks for beyond the PHP defaults (mbstring, fileinfo), SQLite for the suite, zip for Composer.
+          extensions: mbstring, fileinfo, pdo_sqlite, sqlite3, zip
+          coverage: none
+
+      # setup-php does not cache Composer; the cache key follows composer.lock.
+      - name: Find the Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # No .env file: a throwaway key (32 random bytes, the format of key:generate) is exported to the next steps.
+      - name: Generate a throwaway APP_KEY
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # public/build is not committed: the release build compiles it, so a broken front end fails here.
+      # It runs before the PHPUnit suite: the pages render @vite and need public/build/manifest.json.
+      - name: Build assets
+        run: |
+          npm ci
+          npm run build
+
+      # The tests of the group `mysql` need the real engine: job 2 runs them.
+      - name: Tests
+        run: vendor/bin/phpunit --exclude-group mysql
+
+      # The fake-DOM tests of resources/js (README, section Tests); they need no build.
+      - name: JS tests
+        run: node --test tests/js/*.test.mjs
+
+  # Job 2: migrations on the real engine (MariaDB 10.11, as in production) and the tests of the group `mysql`.
+  mysql:
+    name: Migrations and tests on MariaDB 10.11
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # The service keeps the template's name `mysql`; DB_HOST and the port do not change.
+      mysql:
+        image: mariadb:10.11
+        env:
+          # Throwaway server that only lives during the job.
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: app_test
+        ports:
+          - 3306:3306
+        # The image's own check: ready once the server accepts TCP connections (the entrypoint's first-run server
+        # listens on no port, so it cannot pass early) and InnoDB has started.
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_URL: http://localhost
+      # They override the SQLite defaults of phpunit.xml: its <env> entries are not forced. The connection is `mariadb`,
+      # the one production uses (docs/DEPLOY.md, section 4.2).
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: app_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          # What composer.lock asks for beyond the PHP defaults (mbstring, fileinfo), MariaDB through pdo_mysql, zip for Composer.
+          extensions: mbstring, fileinfo, pdo_mysql, pdo_sqlite, zip
+          coverage: none
+
+      - name: Find the Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # As in job 1: no .env file, a throwaway key per run.
+      - name: Generate a throwaway APP_KEY
+        run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      # Every migration (the audit_log triggers included) must run on an empty MariaDB database.
+      - name: Migrate
+        run: php artisan migrate --force
+
+      # --fail-on-empty-test-suite: an empty group is a red job, not a silent green one.
+      # --fail-on-skipped: the group skips itself off MariaDB/MySQL, so a skip here means the job lost its database.
+      - name: Tests of the group mysql
+        run: vendor/bin/phpunit --group mysql --fail-on-empty-test-suite --fail-on-skipped
