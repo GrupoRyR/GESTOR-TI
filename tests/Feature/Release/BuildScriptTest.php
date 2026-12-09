@@ -321,7 +321,8 @@ class BuildScriptTest extends TestCase
         touch($repo.'/resources/css/app.css', time());
         $stale = $this->build($repo, ['--skip-composer', '--skip-npm']);
         $this->assertNotSame(0, $stale->getExitCode());
-        $this->assertStringContainsString('older than resources/css/app.css', $stale->getErrorOutput());
+        // The script names the first newer source `find` meets, and that order depends on the file system.
+        $this->assertStringContainsString('public/build is older than resources/', $stale->getErrorOutput());
         $this->assertSame([], glob($repo.'/dist/tracker-apps-*') ?: []);
 
         // Fresh assets are accepted and RELEASE_INFO says they came from the working tree.
