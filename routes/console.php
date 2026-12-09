@@ -48,5 +48,11 @@ Schedule::command('gestion-ia:remind')->hourly()->timezone('America/Bogota')->wi
 // See App\Mail\GestionIa\OwnerTasksNotifier.
 Schedule::command('gestion-ia:owner-digest')->weeklyOn(1, '08:00')->timezone('America/Bogota')->withoutOverlapping(30);
 
+// Gestión IA progress history (G6b): Fridays 18:00 Bogotá, the week's photo of the progress board (each active office's
+// percent and light, each active milestone's progress and status), so the «Progreso» screens show the trend. Idempotent
+// per ISO week: the first run of a week wins and a second one changes nothing. The lock expires after 30 minutes.
+// See App\Support\GestionIa\ProgressHistory.
+Schedule::command('gestion-ia:progress-snapshot')->weeklyOn(5, '18:00')->timezone('America/Bogota')->withoutOverlapping(30);
+
 // Housekeeping of the inbound ledger: rows older than 90 days.
 Schedule::command('mail:prune-inbound')->weekly();
