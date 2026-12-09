@@ -42,6 +42,12 @@ class MariaDbSchemaTest extends TestCase
 
         $this->assertContains('gestion_ia_projects_office_unique', $this->uniqueIndexes('gestion_ia_projects'));
         $this->assertContains('gestion_ia_milestones_project_external_unique', $this->uniqueIndexes('gestion_ia_milestones'));
+
+        // G6b: the weekly history, one row per office or milestone and week.
+        $this->assertTrue(Schema::hasColumns('gestion_ia_progress_snapshots', [
+            'id', 'week_start', 'project_id', 'milestone_external_id', 'progress', 'state',
+        ]));
+        $this->assertContains('gestion_ia_progress_snapshots_week_unique', $this->uniqueIndexes('gestion_ia_progress_snapshots'));
     }
 
     public function test_the_inbound_ledger_key_is_compared_byte_for_byte(): void

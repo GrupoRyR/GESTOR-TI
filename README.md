@@ -326,6 +326,27 @@ for it (phases G1 to G3 of `odd/tasks/gestion-ia.md`).
   and no weekly e-mail is sent. G4b adds no server settings.
 - **Not yet.** The portal and Telegram channels (G5).
 
+### Progress board (G6b)
+
+The «Progreso» tab of Gestión IA shows the progress the hub publishes per office (`PUT /api/v1/gestion-ia/bridge/projects`,
+contract 1.4), read only, for the existing `view-gestion-ia` gate (Admin and Gerencia; no new role or permission).
+
+- **Progreso** (`/gestion-ia/progreso`): one card per active office with its percent (the average of its milestones), a
+  traffic light with a word and an icon (red «Frenado»: a third party blocks a milestone; amber «Espera»: it waits for
+  the user, another office or a decision; green «Avanza» otherwise), the main blocker in one sentence, the open kanban
+  items of its known apps (none for an office without app) and the owner's open tasks for that office.
+- **One project** (`/gestion-ia/progreso/oficina/<office>`): milestones with bars, why each blocked one is blocked, by
+  whom and since when, the steps with their owner and state (a step linked to a task shows done once the task is done),
+  the kanban summary of its apps and the owner's open tasks (titles only for the owner, the count for everyone else).
+- **Clean view** (`/gestion-ia/progreso/presentar`): the same data in business language with the Segurex brand, to
+  present on a screen; no actions, no print or PDF.
+- Archived offices and milestones never show; with no data from the hub every screen shows an empty state.
+- **Weekly history.** `php artisan gestion-ia:progress-snapshot` stores the percent and light of each active office and
+  the progress and status of each active milestone for the current ISO week (Bogotá). It runs Fridays at 18:00 Bogotá
+  from `routes/console.php` (`withoutOverlapping`), so it needs the server's scheduler (`schedule:run`, the same cron
+  line the owner's weekly e-mail already uses). It is idempotent per week: a second run the same week changes nothing.
+  The screens read the trend («hace una semana: 20 %») from it; until a previous week is stored they say «Sin historial todavía».
+
 ## Audit log
 
 Who changed what, before and after, is written to the `audit_log` table by model observers (`App\Observers\TrackedAppObserver`, `CommentObserver`, `CorrectionObserver`), through one class (`App\Support\Audit\AuditRecorder`).
