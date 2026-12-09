@@ -513,6 +513,8 @@ Stop, do not improvise on the server. Keep the output, run `$PHP artisan app:pre
 
 ## 13. What was verified, and what was not
 
+**Continuous integration** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, in two jobs. `quality` runs Pint, the whole suite on SQLite without the PHPUnit group `mysql`, and the front-end build. `mysql` starts a throwaway MariaDB 10.11, runs `php artisan migrate --force` on the empty database and then the group `mysql` (`tests/Feature/Database/MariaDbSchemaTest.php`: the key tables and indexes, and the `audit_log` triggers refusing an UPDATE and a DELETE). While both jobs are green, the row below about `migrate --force` on an empty MariaDB holds for the migrations and the triggers as the database root user; the host's `TRIGGER` privilege is still not verified.
+
 | Item | Status | How |
 | --- | --- | --- |
 | Scripts parse (`bash -n`) and have `--help` | Verified | Tests in `tests/Feature/Release` |
