@@ -61,20 +61,21 @@ jobs:
       - name: Pint
         run: vendor/bin/pint --test
 
-      # The tests of the group `mysql` need the real engine: job 2 runs them.
-      - name: Tests
-        run: vendor/bin/phpunit --exclude-group mysql
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
 
       # public/build is not committed: the release build compiles it, so a broken front end fails here.
+      # It runs before the PHPUnit suite: the pages render @vite and need public/build/manifest.json.
       - name: Build assets
         run: |
           npm ci
           npm run build
+
+      # The tests of the group `mysql` need the real engine: job 2 runs them.
+      - name: Tests
+        run: vendor/bin/phpunit --exclude-group mysql
 
       # The fake-DOM tests of resources/js (README, section Tests); they need no build.
       - name: JS tests
