@@ -1,6 +1,6 @@
 # gestion-ia-bridge-changes
 
-Status: IN PROGRESS (decision T2 approved by the user 2026-12-11, work accepted for Tracker the same day) · branch
+Status: DONE on the branch, waiting for review (decision T2 approved by the user 2026-12-11, work accepted for Tracker the same day) · branch
 `feat/gestion-ia-bridge-changes` · Engram mirror: pending (Engram not available to the agent)
 
 ## Objective
@@ -39,7 +39,7 @@ main, `public/build`.
 |----|------|-------|--------|
 | BC1 | Events table, model, factory, emission points (marks, requests, answers, checks) in the same transaction, no emission for bridge moves, daily pruning, MariaDB schema test | agent | done |
 | BC2 | `GET /bridge/changes`: cursor, reset rules, capped counts, ETag / 304, own 10/min limiter, privacy; docs section 1.5 | agent | done |
-| BC3 | Heartbeat: last `/changes` call stored on the token, scheduled check every 5 minutes, one e-mail per outage in working hours, re-arm; docs | agent | pending |
+| BC3 | Heartbeat: last `/changes` call stored on the token, scheduled check every 5 minutes, one e-mail per outage in working hours, re-arm; docs | agent | done |
 
 ## Decisions
 
@@ -87,3 +87,5 @@ main, `public/build`.
 - 2026-12-11: feature doc created; branch `feat/gestion-ia-bridge-changes` from eafcb2f.
 - 2026-12-11 BC1: events table, emission points and pruning, test first (`GestionIaBridgeEventsTest` RED on the missing classes, then 17 green).
 - 2026-12-11 BC2: `GET /bridge/changes` with its own limiter bucket, settle time, capped counts and ETag, test first (`GestionIaBridgeChangesApiTest` RED with 404 on all 31, then green); docs «Change feed (contract 1.5)».
+- 2026-12-11 BC3: heartbeat (`changes_seen_at` / `silence_alerted_at` on the token, `gestion-ia:bridge-heartbeat` every 5 minutes, e-mail kind `gia_escalation`), test first (`GestionIaBridgeHeartbeatTest` RED on the missing notifier and columns, then 16 green).
+- 2026-12-11 checks: `php artisan test --exclude-group mysql` 3341 passed; pint passed on the changed files; route and schedule lists show the new route and commands. Untested: MariaDB (CI job `mysql`), a real Graph e-mail, the real vigía.

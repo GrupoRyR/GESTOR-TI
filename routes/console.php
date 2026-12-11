@@ -59,5 +59,11 @@ Schedule::command('gestion-ia:progress-snapshot')->weeklyOn(5, '18:00')->timezon
 // Idempotent. The lock expires after 30 minutes. See App\Support\GestionIa\BridgeEvents.
 Schedule::command('gestion-ia:bridge-events-prune')->dailyAt('03:30')->timezone('America/Bogota')->withoutOverlapping(30);
 
+// Gestión IA bridge heartbeat (contract 1.5): every 5 minutes, once the hub has called `GET /bridge/changes`, the owners
+// (every admin) get one e-mail per outage when it stays silent for 15 minutes inside working hours (Monday to Friday,
+// 08:00 to 18:00 Bogotá by default, config/gestion_ia.php). A new call re-arms it. The lock expires after 10 minutes.
+// See App\Mail\GestionIa\BridgeSilenceNotifier.
+Schedule::command('gestion-ia:bridge-heartbeat')->everyFiveMinutes()->withoutOverlapping(10);
+
 // Housekeeping of the inbound ledger: rows older than 90 days.
 Schedule::command('mail:prune-inbound')->weekly();

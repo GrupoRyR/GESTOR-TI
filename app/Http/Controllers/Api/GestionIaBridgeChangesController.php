@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AuthenticateGestionIaToken;
+use App\Models\GestionIaToken;
 use App\Support\GestionIa\BridgeChanges;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,11 +14,18 @@ use Symfony\Component\HttpFoundation\Response;
  * limit (AuthenticateGestionIaToken:bridge,changes). Answers `{cursor, reset, changes}` (BridgeChanges): counts and the
  * cursor only. `ETag` is the quoted cursor; an `If-None-Match` that matches it gets `304` with no body. No session, no
  * write except the token's use times.
+ *
+ * Every call, a `304` included, is the hub's heartbeat: the token's `changes_seen_at` (at most once a minute), which
+ * BridgeSilenceNotifier watches to e-mail the owners when the hub stops calling.
  */
 class GestionIaBridgeChangesController extends Controller
 {
     public function show(Request $request): Response
     {
+        $token = $request->attributes->get(AuthenticateGestionIaToken::TOKEN_ATTRIBUTE);
+        abort_unless($token instanceof GestionIaToken, 401);
+        $token->touchChanges();
+
         $answer = BridgeChanges::since($request->query('after'));
 
         $response = response()->json($answer)

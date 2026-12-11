@@ -319,8 +319,10 @@ for it (phases G1 to G3 of `odd/tasks/gestion-ia.md`).
 - **Change feed (contract 1.5).** The hub polls `GET /api/v1/gestion-ia/bridge/changes?after=<cursor>` with the same
   bridge token (its own limit of 10 a minute) and runs its bridges only when the counts of marks, requests, answers or
   checks say something changed. Counts and an opaque cursor only; `ETag` / `304`. The events are kept 30 days
-  (`gestion-ia:bridge-events-prune`, daily at 03:30 Bogotá). See «Change feed (contract 1.5)» in
-  [docs/gestion-ia-api.md](docs/gestion-ia-api.md).
+  (`gestion-ia:bridge-events-prune`, daily at 03:30 Bogotá). Once the hub has called it, `gestion-ia:bridge-heartbeat`
+  (every 5 minutes) e-mails the owners once per outage when it stays silent 15 minutes in working hours (Monday to
+  Friday, 08:00 to 18:00 Bogotá; `bridge_heartbeat` in `config/gestion_ia.php`, no environment value). See «Change feed
+  (contract 1.5)» in [docs/gestion-ia-api.md](docs/gestion-ia-api.md).
 - **Weekly e-mail to the owner.** `gestion-ia:owner-digest` runs Mondays at 08:00 Bogotá (scheduled in
   `routes/console.php`, `withoutOverlapping`, no new cron line) and sends the owner one e-mail (kind `gia_owner_tasks`)
   with the count of easy (level 1) pending tasks, the total pending and a link to the screen. Never a task's title,
@@ -461,6 +463,7 @@ sends nothing and a retried producer sends nothing twice. One e-mail per person 
 | `gia_request` | A request reaches `con_preguntas`, `rechazada`, `desplegada` or `verificada` | The requester (the member's e-mail, else the user's) | same |
 | `gia_reminder` | A check is still pending **24 h** after Tracker received it (the delivery's receipt, or the check's last reset when later) | Members of the check's role, each with only their late checks; a request's check goes to its requester only | `remind:<deployment id>:<round>` |
 | `gia_escalation` | A check is still pending **48 h** after its receipt or last reset | Owner: the late checks with role and hours, and a link to the delivery | `escalate:<deployment id>:<round>` |
+| `gia_escalation` | The hub stopped calling `GET /api/v1/gestion-ia/bridge/changes` for 15 minutes in working hours, after its first call (contract 1.5, `gestion-ia:bridge-heartbeat` every 5 minutes) | Owner: since when the hub is silent; nothing else. One per outage | `bridge-silent:<token id>:<last call>` |
 | `gia_owner_tasks` | Mondays 08:00 Bogotá (`gestion-ia:owner-digest`), when something is pending (G4b) | The owner of «Mis pendientes» only: the easy and total pending counts and a link; no task text | `owner-tasks:<ISO year>-W<week>` |
 
 - **Reminder times.** `gestion-ia:remind` runs hourly, so a check waits at most one hour past each mark. Times are

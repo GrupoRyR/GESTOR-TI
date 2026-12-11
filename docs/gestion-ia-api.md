@@ -5,8 +5,8 @@ Status: **IMPLEMENTED**. 1.0 (the deliveries API) in G1, ticket `20261127-tracke
 bridge and the link from a deployment to the requests it delivers, see «Requests and the bridge (contract 1.2)» below) in
 G3, ticket `20261130-tracker-001`; 1.3 (the owner's manual to-dos on the bridge and the «Mis pendientes» screen, see
 «The owner's tasks (contract 1.3)» below) in G4b, ticket `20261130-tracker-005`; 1.4 (every office's progress on the
-bridge, see «Project progress (contract 1.4)» below) in G6a, ticket `20261202-tracker-001`; 1.5 (the hub's change feed,
-see «Change feed (contract 1.5)» below) in T2. Source of the contract that the
+bridge, see «Project progress (contract 1.4)» below) in G6a, ticket `20261202-tracker-001`; 1.5 (the hub's change feed
+and the heartbeat e-mail, see «Change feed (contract 1.5)» below) in T2. Source of the contract that the
 coordinator publishes in the hub after the merge. 1.1 changes nothing in the API of 1.0 except the audit actor note on
 `office`. 1.2 is additive: a 1.0 or 1.1 client keeps working unchanged (a record without `requests` keeps its hash, and
 the answer only gains the `requests` list). 1.3 is additive too: three new bridge routes; nothing of 1.2 changes. 1.4
@@ -17,7 +17,7 @@ is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes. 1.5 
 
 | Version | What changed |
 |---|---|
-| 1.5 | Bridge: `GET /changes?after=<cursor>`, counts of marks, requests, answers and checks since an opaque cursor, `ETag` / `304`, its own limit of 10 a minute. |
+| 1.5 | Bridge: `GET /changes?after=<cursor>`, counts of marks, requests, answers and checks since an opaque cursor, `ETag` / `304`, its own limit of 10 a minute. Tracker: one e-mail to the owners per outage when the hub stops calling it in working hours. |
 | 1.4 | Bridge: `PUT /projects`, every office's progress (milestones, blockers, steps) in one body; archive of what the hub stops sending; `apps` mapping; `pendiente` link to the owner's tasks. |
 | 1.3 | Bridge: `PUT /tasks`, `GET /tasks/marks`, `POST /tasks/marks/taken`. Tracker: «Mis pendientes» for one owner account, `php artisan gestion-ia:owner`. |
 | 1.2 | Requests and improvements, the bridge token and its request routes, `requests` on a deployment record. |
@@ -1152,6 +1152,28 @@ harmless: the hub's bridges are idempotent and a run without news changes nothin
 - The table `gestion_ia_bridge_events` holds a type and a time per change, nothing else. A change is written in the same
   database transaction as the change itself, so an action that fails leaves no count.
 
+### Heartbeat
+
+The hub cannot warn about its own outage, so the Tracker does.
+
+- Every call of `GET /changes` (a `304` included) stores its time on the bridge token (`changes_seen_at`, written at most
+  once a minute). The other bridge routes do not.
+- `php artisan gestion-ia:bridge-heartbeat` runs every 5 minutes (`routes/console.php`). When the active bridge token has
+  called `/changes` at least once and then **15 minutes pass without a call inside working hours**, every owner (every
+  Tracker Admin, as for the 48 h escalation) gets **one** e-mail: the hub stopped calling since <time>, in Bogotá time.
+- **Working hours:** Monday to Friday, 08:00 to 18:00, America/Bogota. Silence outside them does not count: a PC that was
+  off overnight is warned about 15 minutes after the window opens (08:15), not at 08:00.
+- **One per outage.** The next call re-arms it; a later silence is a new outage and a new e-mail.
+- **Not armed** before the first `/changes` call, so nothing is sent until the hub's vigía exists. Revoking the bridge token
+  silences it too.
+- No owner (no Admin): nothing is sent and the next run tries again.
+- The e-mail carries the time of the last call and the threshold only: no token, request, name or other data. Outbox kind
+  `gia_escalation`, dedupe key `bridge-silent:<token id>:<last call>`.
+- Server settings (names only, in `config/gestion_ia.php`, `bridge_heartbeat`, not read from the environment):
+  `silent_minutes`, `timezone`, `days` (ISO, 1 Monday … 7 Sunday), `from`, `until` (`HH:MM`, `until` excluded). A value
+  that is missing or unusable falls back to the defaults above. The change route's own settings are under
+  `bridge_changes`: `per_minute` (10), `settle_seconds` (5), `retention_days` (30).
+
 ### Examples (changes)
 
 First call, or after a reset:
@@ -1204,11 +1226,15 @@ e-mail.
 - `requests` counts every move by a person or a deployment record, also moves the hub does not act on (for example a
   request waiting for its approver): over-counting is harmless by design.
 - The long wait (`wait=<seconds>`, the server holding the answer until something changes) is not in 1.5.
+- The heartbeat checks every 5 minutes and stores calls once a minute, so the e-mail leaves 15 to 21 minutes after the
+  last call. It needs the server's scheduler (`schedule:run`), like the other Gestión IA e-mails.
+- One bridge token is watched: the active one that called `/changes` last.
 
 ### Untested in 1.5
 
-- MariaDB 10.11 (the `gestion_ia_bridge_events` migration and its index ran on SQLite only; the CI job `mysql` checks it).
-- The real hub vigía calling the route.
+- MariaDB 10.11 (the `gestion_ia_bridge_events` migration and its index, and the two new `gestion_ia_tokens` columns, ran
+  on SQLite only; the CI job `mysql` checks them).
+- The real hub vigía calling the route, and a real heartbeat e-mail through Microsoft Graph.
 
 ## Not in 1.5
 
