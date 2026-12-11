@@ -39,6 +39,6 @@ Monday to Friday, 06:00 to 17:00 Bogotá (user decisions, 2026-12-11).
 - T2 `6cbb71e`: copy tests RED (4 failures), GREEN after the copy change; JS widget tests 116 passed.
 - T3 `407f46e`: README and docs rename, API changelog line.
 - Full suite `php artisan test --exclude-group mysql`: 3348 passed. Pint on the changed PHP files: passed.
-- Left as is: `config/app.php`, `phpunit.xml` (`APP_NAME` «Implementación de Apps» in tests), `.env*`, the fallback
-  defaults in `BridgeHeartbeat` (08:00-18:00, used only when the config is unusable), code comments and the older
-  `odd/tasks` documents (history).
+- Left as is: `config/app.php`, `phpunit.xml` (`APP_NAME` «Implementación de Apps» in tests), `.env*`, code comments
+  and the older `odd/tasks` documents (history).
+- Coordinator follow-up: the fallback defaults `BridgeHeartbeat::FROM` / `UNTIL` now match the config (06:00 / 17:00).

@@ -12,7 +12,7 @@ use Throwable;
  * which silence counts. Read from `config/gestion_ia.php` (`bridge_heartbeat`); every value that is missing or unusable
  * falls back to the default here, so the server never needs an environment value for it.
  *
- * Defaults: 15 minutes, America/Bogota, Monday to Friday, 08:00 to 18:00 (the end excluded).
+ * Defaults: 15 minutes, America/Bogota, Monday to Friday, 06:00 to 17:00 (the end excluded).
  */
 final class BridgeHeartbeat
 {
@@ -23,9 +23,9 @@ final class BridgeHeartbeat
     /** @var list<int> ISO days: 1 Monday … 7 Sunday */
     public const DAYS = [1, 2, 3, 4, 5];
 
-    public const FROM = '08:00';
+    public const FROM = '06:00';
 
-    public const UNTIL = '18:00';
+    public const UNTIL = '17:00';
 
     private const TIME_PATTERN = '/^([01][0-9]|2[0-3]):[0-5][0-9]$/';
 
