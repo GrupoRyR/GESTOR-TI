@@ -17,7 +17,7 @@ is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes. 1.5 
 
 | Version | What changed |
 |---|---|
-| 1.5 (2026-12-11) | Name only: the app is now called «Gestión TI» (it was «Tracker»). The API, its routes, fields, headers and the office id `tracker` are unchanged. |
+| 1.5.1 (2026-12-11) | Text only: the app is now called «Gestión TI» (it was «Tracker»). The API, its routes, fields, headers and the office id `tracker` are unchanged. |
 | 1.5 | Bridge: `GET /changes?after=<cursor>`, counts of marks, requests, answers and checks since an opaque cursor, `ETag` / `304`, its own limit of 10 a minute. Tracker: one e-mail to the owners per outage when the hub stops calling it in working hours. |
 | 1.4 | Bridge: `PUT /projects`, every office's progress (milestones, blockers, steps) in one body; archive of what the hub stops sending; `apps` mapping; `pendiente` link to the owner's tasks. |
 | 1.3 | Bridge: `PUT /tasks`, `GET /tasks/marks`, `POST /tasks/marks/taken`. Tracker: «Mis pendientes» for one owner account, `php artisan gestion-ia:owner`. |
