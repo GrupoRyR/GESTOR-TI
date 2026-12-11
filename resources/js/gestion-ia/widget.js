@@ -127,7 +127,7 @@
         panel.hidden = true;
         frame = element('iframe', {
             src: panelPath + '?origen=' + encodeURIComponent(location.origin),
-            title: 'Tracker: pruebas y solicitudes de esta app',
+            title: 'Gestión TI: pruebas y solicitudes de esta app',
             referrerpolicy: 'strict-origin-when-cross-origin',
         });
         panel.appendChild(frame);

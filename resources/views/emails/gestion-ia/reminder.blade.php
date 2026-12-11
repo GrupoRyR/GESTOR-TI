@@ -11,7 +11,7 @@
 
 @section('preheader', $appName.' · '.$version.': '.(count($checks) === 1 ? 'una prueba espera' : count($checks).' pruebas esperan').' tu verificación.')
 
-@section('footer', 'Recibes este aviso por tu rol en Gestión IA del Tracker.')
+@section('footer', 'Recibes este aviso por tu rol en Gestión IA, dentro de Gestión TI.')
 
 @section('content')
 <h1 class="em-title" style="margin: 0 0 6px; font-size: 22px; line-height: 28px; color: #2F3032;">{{ count($checks) === 1 ? 'Una prueba espera tu verificación' : 'Unas pruebas esperan tu verificación' }}</h1>

@@ -17,7 +17,7 @@
                     <rect x="27" y="27" width="17" height="17" rx="5"/>
                     <path d="M31.5 35.5l3.5 3.5 6-7"/>
                 </svg>
-                <span aria-hidden="true" class="text-left text-sm leading-tight font-bold">Implementación<br>de Apps</span>
+                <span aria-hidden="true" class="text-left text-sm leading-tight font-bold">Gestión TI</span>
             </div>
             <h1 id="titulo" class="text-[2.125rem] font-bold">Bienvenido</h1>
             <p class="text-base text-(--g-ink-soft)">Ingresa con tu cuenta de trabajo de Segurex o de Soluciones y Derivados.</p>

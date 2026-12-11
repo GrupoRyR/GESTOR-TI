@@ -50,7 +50,7 @@ class SetGestionIaOwner extends Command
         $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($email)])->first();
 
         if ($user === null) {
-            $this->components->error('There is no Tracker account with that e-mail.');
+            $this->components->error('There is no Gestión TI account with that e-mail.');
 
             return self::FAILURE;
         }

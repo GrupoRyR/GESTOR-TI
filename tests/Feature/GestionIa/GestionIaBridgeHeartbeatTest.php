@@ -141,7 +141,7 @@ class GestionIaBridgeHeartbeatTest extends TestCase
         $mails = OutboundEmail::query()->orderBy('recipient')->get();
         $this->assertSame(['duena@example.test', 'otra.admin@example.test'], $mails->pluck('recipient')->all());
         $this->assertSame([OutboundEmail::KIND_GIA_BRIDGE_SILENT], $mails->pluck('kind')->unique()->values()->all());
-        $this->assertSame('Gestión IA: el centro dejó de consultar el Tracker', $mails->first()->subject);
+        $this->assertSame('Gestión IA: el centro dejó de consultar Gestión TI', $mails->first()->subject);
         $this->assertStringContainsString('14/12/2026 10:00', $mails->first()->body_html);
         $this->assertNotNull($this->row->fresh()->silence_alerted_at);
     }

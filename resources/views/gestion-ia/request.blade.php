@@ -86,7 +86,7 @@
                     @endphp
                     <li class="vd-fila t-req-history__row">
                         <p class="t-sum"><b>{{ $what }}</b>@if ($reason) · {{ $reason }}@endif</p>
-                        <p class="t-by2 cifras">{{ $entry->actor_label ?? $entry->user?->name ?? 'Tracker' }} · {{ $entry->created_at?->format('d/m/Y H:i') }}</p>
+                        <p class="t-by2 cifras">{{ $entry->actor_label ?? $entry->user?->name ?? 'Gestión TI' }} · {{ $entry->created_at?->format('d/m/Y H:i') }}</p>
                     </li>
                 @endforeach
             </ol>

@@ -6,14 +6,14 @@
 --}}
 @extends('emails.layout')
 
-@section('title', 'El centro dejó de consultar el Tracker')
+@section('title', 'El centro dejó de consultar Gestión TI')
 
 @section('preheader', 'Sin consultas desde '.$since.'.')
 
-@section('footer', 'Recibes este aviso porque eres administrador de Gestión IA en el Tracker.')
+@section('footer', 'Recibes este aviso porque eres administrador de Gestión IA en Gestión TI.')
 
 @section('content')
-<h1 class="em-title" style="margin: 0 0 6px; font-size: 22px; line-height: 28px; color: #2F3032;">El centro dejó de consultar el Tracker</h1>
+<h1 class="em-title" style="margin: 0 0 6px; font-size: 22px; line-height: 28px; color: #2F3032;">El centro dejó de consultar Gestión TI</h1>
 <p class="em-text" style="margin: 0 0 20px; font-size: 14px; line-height: 21px; color: #58595B;">El centro no consulta los cambios de Gestión IA desde hace más de {{ $minutes }} minutos en horario de trabajo. Mientras tanto, las marcas, solicitudes, respuestas y pruebas nuevas no le llegan.</p>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">

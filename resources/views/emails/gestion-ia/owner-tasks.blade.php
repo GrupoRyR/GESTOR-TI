@@ -10,11 +10,11 @@
 
 @section('preheader', ($easy === 1 ? '1 tarea fácil' : $easy.' tareas fáciles').' de '.$pending.' '.($pending === 1 ? 'pendiente' : 'pendientes').'.')
 
-@section('footer', 'Recibes este aviso porque tu cuenta es la dueña de «Mis pendientes» en Gestión IA del Tracker.')
+@section('footer', 'Recibes este aviso porque tu cuenta es la dueña de «Mis pendientes» en Gestión IA, dentro de Gestión TI.')
 
 @section('content')
 <h1 class="em-title" style="margin: 0 0 6px; font-size: 22px; line-height: 28px; color: #2F3032;">Tus pendientes de la semana</h1>
-<p class="em-text" style="margin: 0 0 20px; font-size: 14px; line-height: 21px; color: #58595B;">Este es el resumen semanal de las tareas manuales que esperan por ti. Ábrelas en el Tracker para ver los pasos.</p>
+<p class="em-text" style="margin: 0 0 20px; font-size: 14px; line-height: 21px; color: #58595B;">Este es el resumen semanal de las tareas manuales que esperan por ti. Ábrelas en Gestión TI para ver los pasos.</p>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>

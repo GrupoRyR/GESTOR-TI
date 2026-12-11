@@ -72,7 +72,7 @@ final class RequestEmail
                 'intro' => 'El coordinador clasificó una '.$noun.' de '.$appName.' como de riesgo alto. Necesita tu autorización.',
                 'rows' => [...self::about($request, $ref), ['Riesgo', 'alto'.($request->riskClassLabel() === null ? '' : ' · '.GiaMail::line($request->riskClassLabel()))]],
                 'blocks' => self::asked($request),
-                'note' => 'Para autorizarla, inicia sesión en el Tracker y toca «Autorizar» en la solicitud. Este enlace solo la abre: no autoriza nada.',
+                'note' => 'Para autorizarla, inicia sesión en Gestión TI y toca «Autorizar» en la solicitud. Este enlace solo la abre: no autoriza nada.',
                 'url' => GiaMail::url($base, 'gestion-ia.requests.show', ['requestId' => $request->getKey()]),
                 'button' => 'Ver la solicitud',
                 'reply' => 'Recibes este aviso porque administras las entregas de Gestión IA.',
