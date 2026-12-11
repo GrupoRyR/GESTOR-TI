@@ -1168,7 +1168,7 @@ The hub cannot warn about its own outage, so the Tracker does.
   silences it too.
 - No owner (no Admin): nothing is sent and the next run tries again.
 - The e-mail carries the time of the last call and the threshold only: no token, request, name or other data. Outbox kind
-  `gia_escalation`, dedupe key `bridge-silent:<token id>:<last call>`.
+  `gia_bridge_silent` (its own, never counted with the 48 h escalations), dedupe key `bridge-silent:<token id>:<last call>`.
 - Server settings (names only, in `config/gestion_ia.php`, `bridge_heartbeat`, not read from the environment):
   `silent_minutes`, `timezone`, `days` (ISO, 1 Monday … 7 Sunday), `from`, `until` (`HH:MM`, `until` excluded). A value
   that is missing or unusable falls back to the defaults above. The change route's own settings are under

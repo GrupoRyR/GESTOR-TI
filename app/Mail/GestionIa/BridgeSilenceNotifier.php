@@ -96,7 +96,7 @@ final class BridgeSilenceNotifier
                 $queued = 0;
 
                 foreach ($owners as $email) {
-                    $row = $this->outbox->enqueue(OutboundEmail::KIND_GIA_ESCALATION, $key, $email, $mail->subject, $mail->html, $mail->headers);
+                    $row = $this->outbox->enqueue(OutboundEmail::KIND_GIA_BRIDGE_SILENT, $key, $email, $mail->subject, $mail->html, $mail->headers);
                     $queued += $row === null ? 0 : 1;
                 }
 

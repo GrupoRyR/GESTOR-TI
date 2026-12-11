@@ -7,8 +7,8 @@ use Carbon\CarbonInterface;
 
 /**
  * The heartbeat notice for the owners (contract 1.5): the hub stopped calling `GET /bridge/changes` since a time. Pure
- * rendering from that time: no token, no request, no name, no secret. Kind gia_escalation, an escalation to the owners
- * like the 48 h one (a dedicated kind would need a new OutboundEmail constant).
+ * rendering from that time: no token, no request, no name, no secret. Kind gia_bridge_silent, its own: it is never
+ * counted or listed with the 48 h escalations (gia_escalation).
  */
 final class BridgeSilenceEmail
 {
@@ -31,7 +31,7 @@ final class BridgeSilenceEmail
         return new self(
             GiaMail::subject('Gestión IA: el centro dejó de consultar el Tracker'),
             $html,
-            ['X-Tracker-Kind' => OutboundEmail::KIND_GIA_ESCALATION],
+            ['X-Tracker-Kind' => OutboundEmail::KIND_GIA_BRIDGE_SILENT],
         );
     }
 }

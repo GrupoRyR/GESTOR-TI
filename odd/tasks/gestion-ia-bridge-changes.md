@@ -40,6 +40,7 @@ main, `public/build`.
 | BC1 | Events table, model, factory, emission points (marks, requests, answers, checks) in the same transaction, no emission for bridge moves, daily pruning, MariaDB schema test | agent | done |
 | BC2 | `GET /bridge/changes`: cursor, reset rules, capped counts, ETag / 304, own 10/min limiter, privacy; docs section 1.5 | agent | done |
 | BC3 | Heartbeat: last `/changes` call stored on the token, scheduled check every 5 minutes, one e-mail per outage in working hours, re-arm; docs | agent | done |
+| BC4 | Dedicated outbox kind `gia_bridge_silent` for the heartbeat e-mail (coordinator, before review); check DB constraints and filters on `kind` | agent | done |
 
 ## Decisions
 
@@ -48,8 +49,9 @@ main, `public/build`.
 - The cursor is the id of the newest event that is at least 5 s old (settle time), so an event written by a transaction
   that commits a moment after a later one is not skipped. Counts cover `after < id <= cursor`.
 - Pruning never removes the newest event, so the cursor never goes back.
-- The heartbeat e-mail reuses the outbox kind `gia_escalation` (an escalation to the owners): a dedicated kind needs a new
-  constant in `app/Models/OutboundEmail.php`, which is outside this task's edit surfaces.
+- The heartbeat e-mail has its own outbox kind `gia_bridge_silent` (coordinator's request before review; it first reused
+  `gia_escalation`). `outbound_emails.kind` is a `string(32)` with no enum or check, so no migration: only
+  `OutboundEmail::KINDS` gates it.
 - The heartbeat counts only silence inside working hours: at the start of the window the 15 minutes start again.
 
 ## Acceptance criteria
@@ -87,5 +89,6 @@ main, `public/build`.
 - 2026-12-11: feature doc created; branch `feat/gestion-ia-bridge-changes` from eafcb2f.
 - 2026-12-11 BC1: events table, emission points and pruning, test first (`GestionIaBridgeEventsTest` RED on the missing classes, then 17 green).
 - 2026-12-11 BC2: `GET /bridge/changes` with its own limiter bucket, settle time, capped counts and ETag, test first (`GestionIaBridgeChangesApiTest` RED with 404 on all 31, then green); docs «Change feed (contract 1.5)».
-- 2026-12-11 BC3: heartbeat (`changes_seen_at` / `silence_alerted_at` on the token, `gestion-ia:bridge-heartbeat` every 5 minutes, e-mail kind `gia_escalation`), test first (`GestionIaBridgeHeartbeatTest` RED on the missing notifier and columns, then 16 green).
+- 2026-12-11 BC3: heartbeat (`changes_seen_at` / `silence_alerted_at` on the token, `gestion-ia:bridge-heartbeat` every 5 minutes, e-mail kind `gia_escalation`, changed to `gia_bridge_silent` in BC4), test first (`GestionIaBridgeHeartbeatTest` RED on the missing notifier and columns, then 16 green).
 - 2026-12-11 checks: `php artisan test --exclude-group mysql` 3341 passed; pint passed on the changed files; route and schedule lists show the new route and commands. Untested: MariaDB (CI job `mysql`), a real Graph e-mail, the real vigía.
+- 2026-12-11 BC4: dedicated outbox kind `gia_bridge_silent` for the heartbeat e-mail, test first (RED on the missing constant, then green). No DB constraint on `kind`, so no migration.

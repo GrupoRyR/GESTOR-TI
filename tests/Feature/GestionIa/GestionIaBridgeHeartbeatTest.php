@@ -140,7 +140,7 @@ class GestionIaBridgeHeartbeatTest extends TestCase
 
         $mails = OutboundEmail::query()->orderBy('recipient')->get();
         $this->assertSame(['duena@example.test', 'otra.admin@example.test'], $mails->pluck('recipient')->all());
-        $this->assertSame([OutboundEmail::KIND_GIA_ESCALATION], $mails->pluck('kind')->unique()->values()->all());
+        $this->assertSame([OutboundEmail::KIND_GIA_BRIDGE_SILENT], $mails->pluck('kind')->unique()->values()->all());
         $this->assertSame('Gestión IA: el centro dejó de consultar el Tracker', $mails->first()->subject);
         $this->assertStringContainsString('14/12/2026 10:00', $mails->first()->body_html);
         $this->assertNotNull($this->row->fresh()->silence_alerted_at);
@@ -284,6 +284,25 @@ class GestionIaBridgeHeartbeatTest extends TestCase
         $this->assertStringContainsString('dejó de consultar', $mail->body_html);
         foreach (['Puente del centro', 'trk_gia_', $this->token, 'lector@example.test', 'otra.admin@example.test'] as $private) {
             $this->assertStringNotContainsString($private, $mail->body_html.$mail->subject.json_encode($mail->headers));
+        }
+    }
+
+    public function test_the_e_mail_has_its_own_kind_and_is_never_an_escalation(): void
+    {
+        $this->poll();
+        $this->travel(15)->minutes();
+        $this->check(BridgeSilenceNotifier::QUEUED);
+
+        $this->assertSame('gia_bridge_silent', OutboundEmail::KIND_GIA_BRIDGE_SILENT);
+        $this->assertContains(OutboundEmail::KIND_GIA_BRIDGE_SILENT, OutboundEmail::KINDS);
+        $this->assertLessThanOrEqual(32, strlen(OutboundEmail::KIND_GIA_BRIDGE_SILENT), 'outbound_emails.kind is a string(32).');
+
+        // Whatever counts or lists the 48 h escalations by kind sees none of these.
+        $this->assertSame(0, OutboundEmail::query()->where('kind', OutboundEmail::KIND_GIA_ESCALATION)->count());
+        $this->assertSame(2, OutboundEmail::query()->where('kind', OutboundEmail::KIND_GIA_BRIDGE_SILENT)->count());
+        foreach (OutboundEmail::query()->get() as $mail) {
+            $this->assertSame(['X-Tracker-Kind' => OutboundEmail::KIND_GIA_BRIDGE_SILENT], $mail->headers);
+            $this->assertStringStartsWith('bridge-silent:', $mail->dedupe_key);
         }
     }
 
