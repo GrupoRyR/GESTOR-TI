@@ -20,6 +20,8 @@ use App\Support\Audit\AuditRecorder;
  * - A question on a high-risk request withdraws the owner's authorization (security review M1).
  * - Every move is written to the app history, with the actor of the surrounding AuditContext.
  * - G4: every move hands the request to RequestNotifier, which e-mails the people that state concerns (or nobody).
+ * - Contract 1.5: every move not made by the bridge writes a `requests` change event in the same transaction, so the
+ *   hub's `GET /bridge/changes` sees it. The bridge's own moves write none (the hub already knows; no self-loop).
  */
 final class RequestFlow
 {
@@ -151,5 +153,9 @@ final class RequestFlow
 
         // G4: who must hear about this state, in the caller's transaction; the history entry makes each move one notice.
         app(RequestNotifier::class)->notify($request, (int) $entry->getKey());
+
+        if ($actor !== self::BRIDGE) {
+            BridgeEvents::record(BridgeEvents::REQUESTS);
+        }
     }
 }

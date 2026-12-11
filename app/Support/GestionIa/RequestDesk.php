@@ -198,7 +198,10 @@ final class RequestDesk
         });
     }
 
-    /** Writes a message of the thread. */
+    /**
+     * Writes a message of the thread. A requester's message is an `answers` change event for the hub (contract 1.5), in
+     * the caller's transaction; the coordinator's (the bridge's question) is not.
+     */
     public function message(AppRequest $request, string $side, string $body, ?string $author = null): AppRequestMessage
     {
         $message = new AppRequestMessage;
@@ -208,6 +211,10 @@ final class RequestDesk
             'author_name' => $author === null ? null : mb_substr($author, 0, 80),
             'body' => $body,
         ])->save();
+
+        if ($side === AppRequestMessage::SIDE_REQUESTER) {
+            BridgeEvents::record(BridgeEvents::ANSWERS);
+        }
 
         return $message;
     }

@@ -56,6 +56,23 @@ final class TaskBoard
     }
 
     /**
+     * The owner's «Hecho» on one task (GestionIaTask::markDoneByTracker) and, when it really closed the task, a `marks`
+     * change event for the hub (contract 1.5), both in one transaction. Returns whether this call closed it.
+     */
+    public static function markDone(GestionIaTask $task): bool
+    {
+        return DB::transaction(function () use ($task): bool {
+            $closed = $task->markDoneByTracker();
+
+            if ($closed) {
+                BridgeEvents::record(BridgeEvents::MARKS);
+            }
+
+            return $closed;
+        });
+    }
+
+    /**
      * The owner's «Hecho» marks the hub has not taken yet, oldest first.
      *
      * @return list<array{id: string, done_at: ?string}>

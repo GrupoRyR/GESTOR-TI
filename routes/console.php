@@ -54,5 +54,10 @@ Schedule::command('gestion-ia:owner-digest')->weeklyOn(1, '08:00')->timezone('Am
 // See App\Support\GestionIa\ProgressHistory.
 Schedule::command('gestion-ia:progress-snapshot')->weeklyOn(5, '18:00')->timezone('America/Bogota')->withoutOverlapping(30);
 
+// Gestión IA bridge change events (contract 1.5): daily at 03:30 Bogotá, delete the events older than 30 days that
+// `GET /api/v1/gestion-ia/bridge/changes` counts, always keeping the newest one so the hub's cursor never goes back.
+// Idempotent. The lock expires after 30 minutes. See App\Support\GestionIa\BridgeEvents.
+Schedule::command('gestion-ia:bridge-events-prune')->dailyAt('03:30')->timezone('America/Bogota')->withoutOverlapping(30);
+
 // Housekeeping of the inbound ledger: rows older than 90 days.
 Schedule::command('mail:prune-inbound')->weekly();
