@@ -35,6 +35,14 @@ class NoGroupBrandingTest extends TrackerTestCase
         $this->assertDoesNotMatchRegularExpression('/\bgrupo\b/i', $html);
     }
 
+    public function test_the_login_page_names_the_app_gestion_ti_next_to_its_mark(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span aria-hidden="true" class="text-left text-sm leading-tight font-bold">Gestión TI</span>', $html);
+        $this->assertStringNotContainsString('Implementación<br>de Apps', $html);
+    }
+
     public function test_the_tracker_and_the_form_say_neither_ryr_nor_grupo(): void
     {
         $this->signInAs(UserRole::Admin);

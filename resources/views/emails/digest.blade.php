@@ -99,5 +99,5 @@
 </table>
 @endif
 
-@include('emails.button', ['href' => $homeUrl, 'label' => 'Abrir el tracker', 'width' => 190])
+@include('emails.button', ['href' => $homeUrl, 'label' => 'Abrir Gestión TI', 'width' => 190])
 @endsection

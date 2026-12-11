@@ -49,7 +49,7 @@
 <p class="em-text" style="margin: 0; font-size: 14px; line-height: 21px; color: #58595B; white-space: pre-line;">{{ $reason }}</p>
 @endif
 
-<p class="em-text" style="margin: 20px 0 0; font-size: 13px; line-height: 20px; color: #58595B;">La imagen adjunta queda en la corrección, dentro del Tracker.</p>
+<p class="em-text" style="margin: 20px 0 0; font-size: 13px; line-height: 20px; color: #58595B;">La imagen adjunta queda en la corrección, dentro de Gestión TI.</p>
 
 @include('emails.button', ['href' => $correctionUrl, 'label' => 'Ver la corrección', 'width' => 190])
 

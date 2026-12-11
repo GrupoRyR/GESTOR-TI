@@ -29,7 +29,7 @@ final class BridgeSilenceEmail
         ])->render();
 
         return new self(
-            GiaMail::subject('Gestión IA: el centro dejó de consultar el Tracker'),
+            GiaMail::subject('Gestión IA: el centro dejó de consultar Gestión TI'),
             $html,
             ['X-Tracker-Kind' => OutboundEmail::KIND_GIA_BRIDGE_SILENT],
         );

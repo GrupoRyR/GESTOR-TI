@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Contract 1.5 (T2): the heartbeat. The Tracker stores when the bridge token last called `GET /bridge/changes`; a check
  * every 5 minutes e-mails the owners once per outage when 15 minutes pass without a call inside working hours (Monday to
- * Friday, 08:00 to 18:00 Bogotá by default). Nothing before the first call; a new call re-arms it. Invented data only.
+ * Friday, 06:00 to 17:00 Bogotá in config/gestion_ia.php). Nothing before the first call; a new call re-arms it. Invented data only.
  */
 class GestionIaBridgeHeartbeatTest extends TestCase
 {
@@ -141,7 +141,7 @@ class GestionIaBridgeHeartbeatTest extends TestCase
         $mails = OutboundEmail::query()->orderBy('recipient')->get();
         $this->assertSame(['duena@example.test', 'otra.admin@example.test'], $mails->pluck('recipient')->all());
         $this->assertSame([OutboundEmail::KIND_GIA_BRIDGE_SILENT], $mails->pluck('kind')->unique()->values()->all());
-        $this->assertSame('Gestión IA: el centro dejó de consultar el Tracker', $mails->first()->subject);
+        $this->assertSame('Gestión IA: el centro dejó de consultar Gestión TI', $mails->first()->subject);
         $this->assertStringContainsString('14/12/2026 10:00', $mails->first()->body_html);
         $this->assertNotNull($this->row->fresh()->silence_alerted_at);
     }
@@ -181,12 +181,12 @@ class GestionIaBridgeHeartbeatTest extends TestCase
 
     public function test_nothing_is_sent_out_of_hours(): void
     {
-        $this->at('2026-12-14 17:40');
+        $this->at('2026-12-14 16:40');
         $this->poll();
 
-        $this->at('2026-12-14 18:30');
+        $this->at('2026-12-14 17:30');
         $this->check(BridgeSilenceNotifier::OUT_OF_HOURS);
-        $this->at('2026-12-15 07:59');
+        $this->at('2026-12-15 05:59');
         $this->check(BridgeSilenceNotifier::OUT_OF_HOURS);
         $this->at('2026-12-19 11:00');
         $this->check(BridgeSilenceNotifier::OUT_OF_HOURS);
@@ -194,19 +194,44 @@ class GestionIaBridgeHeartbeatTest extends TestCase
         $this->assertSame(0, $this->mails());
     }
 
+    public function test_the_default_window_is_monday_to_friday_06_00_to_17_00(): void
+    {
+        $this->at('2026-12-15 05:00');
+        $this->poll();
+
+        // Before 06:00 silence does not count, however long it is.
+        $this->at('2026-12-15 05:59');
+        $this->check(BridgeSilenceNotifier::OUT_OF_HOURS);
+
+        // From 06:00 it counts from the start of the window, not from the last call.
+        $this->at('2026-12-15 06:14');
+        $this->check(BridgeSilenceNotifier::CALLING);
+        $this->at('2026-12-15 06:15');
+        $this->check(BridgeSilenceNotifier::QUEUED);
+        $this->assertSame(2, $this->mails());
+
+        // 16:59 is still inside; 17:00 is the excluded end.
+        $this->at('2026-12-16 16:00');
+        $this->poll();
+        $this->at('2026-12-16 16:59');
+        $this->check(BridgeSilenceNotifier::QUEUED);
+        $this->at('2026-12-16 17:00');
+        $this->check(BridgeSilenceNotifier::OUT_OF_HOURS);
+    }
+
     public function test_only_silence_inside_working_hours_counts(): void
     {
         // Friday evening the PC goes off; Monday it is still off.
-        $this->at('2026-12-18 17:50');
+        $this->at('2026-12-18 16:50');
         $this->poll();
 
-        $this->at('2026-12-21 08:10');
+        $this->at('2026-12-21 06:10');
         $this->check(BridgeSilenceNotifier::CALLING);
         $this->assertSame(0, $this->mails());
 
-        $this->at('2026-12-21 08:15');
+        $this->at('2026-12-21 06:15');
         $this->check(BridgeSilenceNotifier::QUEUED);
-        $this->assertStringContainsString('18/12/2026 17:50', OutboundEmail::query()->firstOrFail()->body_html);
+        $this->assertStringContainsString('18/12/2026 16:50', OutboundEmail::query()->firstOrFail()->body_html);
     }
 
     public function test_the_window_and_threshold_come_from_the_config(): void

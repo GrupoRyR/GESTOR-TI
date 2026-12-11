@@ -158,7 +158,7 @@ test('on the same site it frames the panel with the host origin and the project 
 
     assert.ok(iframe);
     assert.equal(iframe.getAttribute('src'), TRACKER + '/gestion-ia/panel/APP-61?origen=' + encodeURIComponent('https://cartera.example.test'));
-    assert.ok(iframe.getAttribute('title'));
+    assert.equal(iframe.getAttribute('title'), 'Gestión TI: pruebas y solicitudes de esta app');
     assert.equal(panel.hidden, true);
     assert.equal(button.getAttribute('aria-expanded'), 'false');
     assert.equal(button.textContent.includes('Pruebas y solicitudes') || button.find((n) => n.textContent.includes('Pruebas y solicitudes')).length > 0, true);

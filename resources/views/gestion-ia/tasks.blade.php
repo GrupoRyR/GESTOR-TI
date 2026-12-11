@@ -68,10 +68,10 @@
                                 </summary>
                                 <form method="POST" action="{{ route('gestion-ia.tasks.done', $task->id) }}" class="t-confirm"
                                       data-confirm-title="¿Marcar esta tarea como hecha?" data-confirm-quote="{{ $task->title }}" data-confirm-label="Marcar como hecha"
-                                      data-confirm-text="No se puede deshacer desde el Tracker. El centro de oficinas la recogerá y quedará registrado en el historial.">
+                                      data-confirm-text="No se puede deshacer desde Gestión TI. El centro de oficinas la recogerá y quedará registrado en el historial.">
                                     @csrf
                                     @method('PUT')
-                                    <p>¿Marcar «{{ $task->title }}» como hecha? No se puede deshacer desde el Tracker.</p>
+                                    <p>¿Marcar «{{ $task->title }}» como hecha? No se puede deshacer desde Gestión TI.</p>
                                     <div class="t-confirm__row">
                                         <button type="submit" class="g-btn">Marcar como hecha</button>
                                         <button type="button" class="g-btn" data-cancel hidden>Conservar</button>

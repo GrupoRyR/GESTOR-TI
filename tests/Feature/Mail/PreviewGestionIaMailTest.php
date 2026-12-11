@@ -177,7 +177,9 @@ class PreviewGestionIaMailTest extends TestCase
         $html = Artisan::output();
 
         $this->assertStringContainsString('<html lang="es"', $html);
-        $this->assertStringContainsString('El centro dejó de consultar el Tracker', $html);
+        $this->assertStringContainsString('eres administrador de Gestión IA en Gestión TI.', $html);
+        $this->assertStringNotContainsString('el Tracker', $html);
+        $this->assertStringContainsString('El centro dejó de consultar Gestión TI', $html);
         $this->assertStringContainsString('Última consulta: <strong>'.GiaPreview::BRIDGE_LAST_CALL.'</strong>', $html);
         $this->assertStringContainsString('más de 15 minutos', $html);
         $this->assertStringNotContainsString('trk_gia_', $html);

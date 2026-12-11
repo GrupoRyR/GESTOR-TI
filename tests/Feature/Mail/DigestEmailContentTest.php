@@ -368,9 +368,9 @@ class DigestEmailContentTest extends TestCase
         $html = $this->html();
 
         $this->assertStringContainsString('src="https://tracker.example.test/images/brand/logo-segurex-blanco-email.png"', $html);
-        $this->assertStringContainsString('Abrir el tracker', $html);
-        $this->assertMatchesRegularExpression('/<td bgcolor="#C6531C"[^>]*padding:\s*12px 24px[^>]*>\s*<a [^>]*href="https:\/\/tracker\.example\.test\/"[^>]*>\s*Abrir el tracker/u', $html);
-        $this->assertMatchesRegularExpression('/<!--\[if mso\]>.*?<v:roundrect[^>]*href="https:\/\/tracker\.example\.test\/".*?Abrir el tracker.*?<\/v:roundrect>.*?<!\[endif\]-->/su', $html);
+        $this->assertStringContainsString('Abrir Gestión TI', $html);
+        $this->assertMatchesRegularExpression('/<td bgcolor="#C6531C"[^>]*padding:\s*12px 24px[^>]*>\s*<a [^>]*href="https:\/\/tracker\.example\.test\/"[^>]*>\s*Abrir Gestión TI/u', $html);
+        $this->assertMatchesRegularExpression('/<!--\[if mso\]>.*?<v:roundrect[^>]*href="https:\/\/tracker\.example\.test\/".*?Abrir Gestión TI.*?<\/v:roundrect>.*?<!\[endif\]-->/su', $html);
         preg_match_all('#https?://[^\s"\'<>)]+#', $html, $urls);
         foreach ($urls[0] as $url) {
             $this->assertStringStartsWith('https://tracker.example.test', $url);

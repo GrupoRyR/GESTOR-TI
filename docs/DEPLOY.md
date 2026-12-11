@@ -80,7 +80,7 @@ Create `shared/.env` by hand on the server. **Never commit it, never paste it in
 
 | Key | Meaning | Safe example |
 | --- | --- | --- |
-| `APP_NAME` | Shown in the app; quote it if it has spaces or accents | `"Implementación de Apps"` |
+| `APP_NAME` | Shown in the app; quote it if it has spaces or accents | `"Gestión TI"` |
 | `APP_ENV` | Must be `production` (preflight fails otherwise) | `production` |
 | `APP_DEBUG` | Must be `false` | `false` |
 | `APP_URL` | https, no trailing slash, not a local host. E-mail links are built from it | `https://<app-host>` |
@@ -152,7 +152,7 @@ Leave `DB_URL` unset: when it is present it overrides the keys above, and the ba
 ### 4.8 Starter file
 
 ```dotenv
-APP_NAME="Implementación de Apps"
+APP_NAME="Gestión TI"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://<app-host>
@@ -359,7 +359,7 @@ Replace `<app-host>`. Do them after every release; the first three also run from
 | Hidden files | `curl -s -o /dev/null -w '%{http_code}\n' https://<app-host>/.env` | `404` (or `403`), never `200` |
 | Static assets | Open `https://<app-host>/login` in a browser | Styled page; the console shows no "Refused to ..." CSP message |
 | Anonymous | `https://<app-host>/` | Redirects to `/login` |
-| Sign in | "Iniciar sesión con Microsoft" as the admin | Lands on the tracker (`/`) with the KPI strip |
+| Sign in | "Iniciar sesión con Microsoft" as the admin | Lands on the home page (`/`) with the KPI strip |
 | Admin area | `https://<app-host>/admin`, then `/admin/envios` | The admin sees both; `/admin/envios` shows the effective mail configuration |
 | Everyone else | The same URL as a Gerencia, Responsable or Lector user | The Spanish 403 page |
 | Scheduler | `$PHP artisan schedule:list` on the server, then wait two minutes | The jobs are listed; with inbound on, `/admin/respuestas` shows a recent "Última ejecución del lector" |

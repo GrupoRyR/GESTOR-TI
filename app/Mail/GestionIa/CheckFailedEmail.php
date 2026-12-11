@@ -61,6 +61,6 @@ final class CheckFailedEmail
             return GiaMail::line($member?->role?->name ?? $checkRole);
         }
 
-        return $check->verified_by !== null ? 'Administrador del Tracker' : $checkRole;
+        return $check->verified_by !== null ? 'Administrador de Gestión TI' : $checkRole;
     }
 }
