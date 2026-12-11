@@ -46,7 +46,7 @@ main, `public/build`.
 
 - Bridge moves (actor `bridge`) emit nothing: the hub made them and already knows. Every other actor emits, including
   `deployment` (a coordinator's record that delivers a request): over-counting is harmless.
-- The cursor is the id of the newest event that is at least 5 s old (settle time), so an event written by a transaction
+- The cursor is the id of the newest event that is at least 10 s old (settle time, raised from 5 s after review), so an event written by a transaction
   that commits a moment after a later one is not skipped. Counts cover `after < id <= cursor`.
 - Pruning never removes the newest event, so the cursor never goes back.
 - The heartbeat e-mail has its own outbox kind `gia_bridge_silent` (coordinator's request before review; it first reused
@@ -93,3 +93,4 @@ main, `public/build`.
 - 2026-12-11 checks: `php artisan test --exclude-group mysql` 3341 passed; pint passed on the changed files; route and schedule lists show the new route and commands. Untested: MariaDB (CI job `mysql`), a real Graph e-mail, the real vigía.
 - 2026-12-11 BC4: dedicated outbox kind `gia_bridge_silent` for the heartbeat e-mail, test first (RED on the missing constant, then green). No DB constraint on `kind`, so no migration.
 - 2026-12-11 BC5: `gia_bridge_silent` in `gestion-ia:recipients` (owner row) and in `mail:preview gia-bridge-silent` (invented time, reads no token, event or user), test first (RED: 4 failures, then green).
+- 2026-12-11 review fixes (PR 60): a reset answer is never a `304` (If-None-Match honored only without reset); settle time raised to 10 s; `BridgeEvents::record()` documents the late-in-the-transaction invariant. Test first (RED: 5 failures, then green).

@@ -1122,8 +1122,8 @@ harmless: the hub's bridges are idempotent and a run without news changes nothin
 - **`after` malformed, unknown, ahead of the current cursor, or older than the retention:** `"reset": true` with the
   current cursor and zeros. The hub runs every bridge once, as on its first call.
 - **Each count is capped at 1000.** After a long outage the answer stays cheap; the hub runs that bridge anyway.
-- **Settle time of 5 seconds.** A change counts once it is 5 seconds old. The cursor never passes a younger change, so a
-  change saved by a slower transaction a moment before a quicker one is not skipped. The hub sees a change 5 to 35
+- **Settle time of 10 seconds.** A change counts once it is 10 seconds old. The cursor never passes a younger change, so a
+  change saved by a slower transaction a moment before a quicker one is not skipped. The hub sees a change 10 to 40
   seconds after it happens, with a poll every 20 to 30 seconds.
 - **At least once.** The hub keeps its cursor and stores the new one only after its bridges ran well; if a bridge fails,
   it asks again with the old cursor.
@@ -1134,6 +1134,8 @@ harmless: the hub's bridges are idempotent and a run without news changes nothin
 - Every `200` carries `ETag: "<cursor>"` (the cursor in quotes) and `Cache-Control: no-cache, private`.
 - A request with `If-None-Match: "<cursor>"` equal to the current one gets `304 Not Modified`, the same `ETag` and no
   body. The hub may send the cursor it holds; a `304` means nothing changed since then.
+- **A reset is never a `304`.** Without `after`, or with an `after` that resets, the answer is `200` with `"reset": true`
+  even when `If-None-Match` matches the current cursor.
 - The `304` still counts against the limit below and as a call for the heartbeat.
 
 ### Limits
@@ -1172,7 +1174,7 @@ The hub cannot warn about its own outage, so the Tracker does.
 - Server settings (names only, in `config/gestion_ia.php`, `bridge_heartbeat`, not read from the environment):
   `silent_minutes`, `timezone`, `days` (ISO, 1 Monday … 7 Sunday), `from`, `until` (`HH:MM`, `until` excluded). A value
   that is missing or unusable falls back to the defaults above. The change route's own settings are under
-  `bridge_changes`: `per_minute` (10), `settle_seconds` (5), `retention_days` (30).
+  `bridge_changes`: `per_minute` (10), `settle_seconds` (10), `retention_days` (30).
 
 ### Examples (changes)
 
@@ -1219,7 +1221,7 @@ e-mail.
 
 ### Known limits in 1.5
 
-- A change counts 5 seconds after it happens (the settle time). A transaction that stays open more than about 5 seconds
+- A change counts 10 seconds after it happens (the settle time). A transaction that stays open more than about 10 seconds
   after writing its change, while a later change is counted, could be skipped until the next reset; the Tracker's
   transactions take milliseconds.
 - Counts say how many, not which: the hub reads the details through the routes of 1.2 to 1.4.

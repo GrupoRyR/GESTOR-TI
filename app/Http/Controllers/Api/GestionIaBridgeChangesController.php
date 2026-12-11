@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The hub's cheap «anything new?» route (contract 1.5, docs/gestion-ia-api.md), behind the bridge token with its own
  * limit (AuthenticateGestionIaToken:bridge,changes). Answers `{cursor, reset, changes}` (BridgeChanges): counts and the
- * cursor only. `ETag` is the quoted cursor; an `If-None-Match` that matches it gets `304` with no body. No session, no
+ * cursor only. `ETag` is the quoted cursor; an `If-None-Match` that matches it gets `304` with no body, unless the answer is a
+ * reset. No session, no
  * write except the token's use times.
  *
  * Every call, a `304` included, is the hub's heartbeat: the token's `changes_seen_at` (at most once a minute), which
@@ -33,8 +34,11 @@ class GestionIaBridgeChangesController extends Controller
             ->setPrivate();
         $response->headers->addCacheControlDirective('no-cache');
 
-        // 304 without a body when the hub's If-None-Match is the current cursor.
-        $response->isNotModified($request);
+        // 304 without a body when the hub's If-None-Match is the current cursor. Never for a reset: the hub must see
+        // `reset: true` and run every bridge once, even when the ETag it holds happens to be the current cursor.
+        if (! $answer['reset']) {
+            $response->isNotModified($request);
+        }
 
         return $response;
     }

@@ -64,7 +64,7 @@ class GestionIaBridgeChangesApiTest extends TestCase
     /** Past the settle time, so the events written so far count. */
     private function settle(): void
     {
-        $this->travel(6)->seconds();
+        $this->travel(11)->seconds();
     }
 
     /**
@@ -142,7 +142,8 @@ class GestionIaBridgeChangesApiTest extends TestCase
 
         $this->changes((string) $first)->assertOk()->assertExactJson($this->answer($first, false));
 
-        $this->travel(4)->seconds();
+        // 10 seconds: a change 9 seconds old does not count yet; at 10 it does.
+        $this->travel(9)->seconds();
         $this->changes((string) $first)->assertOk()->assertExactJson($this->answer($first, false));
 
         $this->travel(1)->seconds();
@@ -156,9 +157,9 @@ class GestionIaBridgeChangesApiTest extends TestCase
 
         // A slow transaction took id N+1 a moment before a quick one took N+2, and commits after the quick one is visible.
         DB::table('gestion_ia_bridge_events')->insert(['type' => BridgeEvents::CHECKS, 'created_at' => now()]);
-        $this->travel(2)->seconds();
-        DB::table('gestion_ia_bridge_events')->insert(['type' => BridgeEvents::ANSWERS, 'created_at' => now()]);
         $this->travel(4)->seconds();
+        DB::table('gestion_ia_bridge_events')->insert(['type' => BridgeEvents::ANSWERS, 'created_at' => now()]);
+        $this->travel(7)->seconds();
 
         // Only the slow one is old enough: the cursor stops there, the quick one waits for the next call.
         $this->changes((string) $start)->assertOk()->assertExactJson($this->answer($start + 1, false, ['checks' => 1]));
@@ -279,6 +280,38 @@ class GestionIaBridgeChangesApiTest extends TestCase
 
         $response = $this->changes((string) $last, ['If-None-Match' => '"'.$last.'"'])->assertStatus(304)->assertHeader('ETag', '"'.$last.'"');
         $this->assertSame('', $response->getContent());
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function resettingCursors(): array
+    {
+        return [
+            'malformed' => ['abc'],
+            'unknown' => ['unknown'],
+            'ahead' => ['ahead'],
+        ];
+    }
+
+    #[DataProvider('resettingCursors')]
+    public function test_a_reset_is_never_a_304_even_when_the_etag_matches(string $case): void
+    {
+        $this->happen(BridgeEvents::MARKS);
+        $gap = $this->happen(BridgeEvents::REQUESTS);
+        $last = $this->happen(BridgeEvents::CHECKS);
+        $this->settle();
+        DB::table('gestion_ia_bridge_events')->where('id', $gap)->delete();
+        $after = match ($case) {
+            'unknown' => (string) $gap,
+            'ahead' => (string) ($last + 1),
+            default => $case,
+        };
+
+        $this->changes($after, ['If-None-Match' => '"'.$last.'"'])->assertOk()
+            ->assertHeader('ETag', '"'.$last.'"')
+            ->assertExactJson($this->answer($last, true));
+
+        // Without `after` the answer is a reset too: the hub must run every bridge once, whatever ETag it holds.
+        $this->changes(null, ['If-None-Match' => '"'.$last.'"'])->assertOk()->assertExactJson($this->answer($last, true));
     }
 
     public function test_a_stale_if_none_match_gets_the_counts(): void

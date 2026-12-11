@@ -23,7 +23,7 @@ use App\Models\GestionIaBridgeEvent;
 final class BridgeChanges
 {
     /** Seconds an event waits before it counts (config `gestion_ia.bridge_changes.settle_seconds`). */
-    public const SETTLE_SECONDS = 5;
+    public const SETTLE_SECONDS = 10;
 
     /** The most a count says: a long outage stays cheap, and the hub runs that bridge anyway. */
     public const MAX_COUNT = 1000;

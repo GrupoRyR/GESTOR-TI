@@ -25,10 +25,10 @@ return [
 
     // Contract 1.5 (T2), `GET /api/v1/gestion-ia/bridge/changes`: calls a minute per token (its own bucket, apart from
     // `rate_per_minute`), seconds an event waits before it counts (so a transaction that commits late is not skipped) and
-    // days the events are kept. Not secrets and not read from the environment; the code falls back to 10, 5 and 30.
+    // days the events are kept. Not secrets and not read from the environment; the code falls back to 10, 10 and 30.
     'bridge_changes' => [
         'per_minute' => 10,
-        'settle_seconds' => 5,
+        'settle_seconds' => 10,
         'retention_days' => 30,
     ],
 

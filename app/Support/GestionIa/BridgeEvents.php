@@ -36,7 +36,14 @@ final class BridgeEvents
     /** Days an event is kept; the pruning keeps the newest event whatever its age. */
     public const RETENTION_DAYS = 30;
 
-    /** Writes one event of this type, in the caller's transaction (if any). */
+    /**
+     * Writes one event of this type, in the caller's transaction (if any).
+     *
+     * Invariant: call it as late as possible in the transaction, after the change itself, with no slow work after it
+     * (no HTTP, file or mail rendering, no long query). The change feed counts an event once it is
+     * BridgeChanges::SETTLE_SECONDS old; a transaction that stays open longer than that after writing its event could
+     * commit after a newer event was already counted, and the hub would miss it until its next reset.
+     */
     public static function record(string $type): void
     {
         if (! in_array($type, self::TYPES, true)) {
