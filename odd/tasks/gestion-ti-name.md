@@ -24,8 +24,8 @@ Monday to Friday, 06:00 to 17:00 Bogotá (user decisions, 2026-12-11).
 
 - [x] T1 Heartbeat window 06:00-17:00: tests first (05:59 out of hours, 06:15 alert after silence since 06:00, 17:00
   end), config, contract 1.5 docs. Route: inline.
-- [ ] T2 Visible app name in views, e-mails, widget and console copy, with the tests that assert it. Route: inline.
-- [ ] T3 Docs rename (README, docs, odd tasks) and the API changelog line. Route: inline.
+- [x] T2 Visible app name in views, e-mails, widget and console copy, with the tests that assert it. Route: inline.
+- [x] T3 Docs rename (README, docs, odd tasks) and the API changelog line. Route: inline.
 
 ## Acceptance criteria
 

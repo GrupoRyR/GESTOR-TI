@@ -17,6 +17,7 @@ is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes. 1.5 
 
 | Version | What changed |
 |---|---|
+| 1.5 (2026-12-11) | Name only: the app is now called «Gestión TI» (it was «Tracker»). The API, its routes, fields, headers and the office id `tracker` are unchanged. |
 | 1.5 | Bridge: `GET /changes?after=<cursor>`, counts of marks, requests, answers and checks since an opaque cursor, `ETag` / `304`, its own limit of 10 a minute. Tracker: one e-mail to the owners per outage when the hub stops calling it in working hours. |
 | 1.4 | Bridge: `PUT /projects`, every office's progress (milestones, blockers, steps) in one body; archive of what the hub stops sending; `apps` mapping; `pendiente` link to the owner's tasks. |
 | 1.3 | Bridge: `PUT /tasks`, `GET /tasks/marks`, `POST /tasks/marks/taken`. Tracker: «Mis pendientes» for one owner account, `php artisan gestion-ia:owner`. |
@@ -24,7 +25,7 @@ is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes. 1.5 
 | 1.1 | The verification panel and `widget.js`. |
 | 1.0 | The deliveries API. |
 
-After each deployment of an app, its office coordinator sends the deployment record to the Tracker. The record becomes a
+After each deployment of an app, its office coordinator sends the deployment record to Gestión TI. The record becomes a
 **delivery to verify**, with one pending check per line of «Qué probar», each for a project role. Admins see the
 deliveries in «Gestión IA → Entregas» and manage the roles and their people in «Roles del proyecto». The coordinator
 reads back how the checks are going with the same token.
@@ -39,7 +40,7 @@ Every value in this document is invented.
   php artisan gestion-ia:token APP-61 --name="Coordinador cartera"
   ```
 
-  The token is printed **once** (`trk_gia_` + 64 base64url characters) with its id. The Tracker stores only its SHA-256
+  The token is printed **once** (`trk_gia_` + 64 base64url characters) with its id. Gestión TI stores only its SHA-256
   in `gestion_ia_tokens`. Where the coordinator keeps it is the user's decision; it never goes into a repository, ticket,
   doc or log.
 - Revoke: `php artisan gestion-ia:token APP-61 --revoke=<id>`. The row stays (with `revoked_at`) for the audit trail.
@@ -93,7 +94,7 @@ never people or e-mails.
 | `technical_report` | string\|null | «Informe técnico», at most 10000 characters; shown to admins only |
 | `requests` | string[]\|null | (1.2) refs of the requests this deployment delivers; at most 20, distinct, each `^S-[0-9A-HJKMNP-TV-Z]{10}$` and a request of the token's app. See «A deployment that delivers requests (1.2)» |
 
-What the Tracker does with it:
+What Gestión TI does with it:
 
 - `result: ok`: one **pending** check per line, in the order sent (`position` 1, 2, …). A role key the app does not have
   yet becomes a **new role** with a name derived from the key (`analista-cartera` → «Analista cartera») and no people,
@@ -180,7 +181,7 @@ HTTP/1.1 201 Created
 
 Same `data` shape as above. It is how the coordinator learns about failures: each check has `status` (`pending`,
 `passed`, `failed`), `verified_at` and `failure_reason`. It **never** returns names, e-mails or images: people and
-screenshots stay in the Tracker. The delivery closes (`status: closed`, `closed_at`) when every check is verified from the
+screenshots stay in Gestión TI. The delivery closes (`status: closed`, `closed_at`) when every check is verified from the
 panel (1.1). A check an admin puts back to pending reopens its delivery. Since 1.2, `requests` lists the requests this
 delivery delivered, each `{ref, status}` with its state now (`desplegada`, then `verificada` or back to `en_desarrollo`).
 
@@ -206,7 +207,7 @@ only on `422 validation_failed`).
 
 ## The component (contract 1.1)
 
-The people of each project role verify their checks from inside their own app. The app includes one script; the Tracker
+The people of each project role verify their checks from inside their own app. The app includes one script; Gestión TI
 does the rest.
 
 ### Embedding
@@ -215,7 +216,7 @@ does the rest.
 <script src="https://tracker.example.test/gestion-ia/widget.js" data-proyecto="APP-61" defer></script>
 ```
 
-- `data-proyecto` is the app's code in the Tracker (`^[A-Za-z0-9][A-Za-z0-9-]{0,31}$`). Without a valid code the script
+- `data-proyecto` is the app's code in Gestión TI (`^[A-Za-z0-9][A-Za-z0-9-]{0,31}$`). Without a valid code the script
   does nothing.
 - The script adds **one** element at the end of `<body>` (`<div data-gestion-ia-widget>`) and keeps everything else in a
   closed shadow root: no global variable, no `style` attribute, no CSS that reaches the host page. Including it twice
@@ -228,19 +229,19 @@ does the rest.
 
 | Host | What the button does |
 |---|---|
-| Same site as the Tracker: a host of `GESTION_IA_SITE` (for example `cartera.example.test` when the site is `example.test`), over https | Opens the panel in an iframe inside a floating glass container (screens A1, A2). The Tracker's session cookie (`SameSite=Lax`) is sent because the frame is same-site. The button shows the person's pending checks as a count. **The host origin must also be in `GESTION_IA_EMBED_ORIGINS`**, or the browser refuses to frame the panel. |
+| Same site as Gestión TI: a host of `GESTION_IA_SITE` (for example `cartera.example.test` when the site is `example.test`), over https | Opens the panel in an iframe inside a floating glass container (screens A1, A2). Gestión TI's session cookie (`SameSite=Lax`) is sent because the frame is same-site. The button shows the person's pending checks as a count. **The host origin must also be in `GESTION_IA_EMBED_ORIGINS`**, or the browser refuses to frame the panel. |
 | Any other site | Opens the panel in a small top-level window (A6, `noopener`). No count: the launcher has no session there. |
 
-Signing in: Microsoft refuses to be framed. Inside the iframe, «Iniciar sesión» opens the Tracker sign-in in a top-level
+Signing in: Microsoft refuses to be framed. Inside the iframe, «Iniciar sesión» opens the Gestión TI sign-in in a top-level
 popup; the panel checks every 2 seconds (up to 5 minutes) whether the session exists and then reloads itself. The popup
-never talks to the page: the Tracker keeps `Cross-Origin-Opener-Policy: same-origin`, which cuts the popup off from the
+never talks to the page: Gestión TI keeps `Cross-Origin-Opener-Policy: same-origin`, which cuts the popup off from the
 host page, so nothing depends on `window.opener`. In the separate window (A6) the sign-in happens in that window.
 
 Who gets in: a person listed in a role of the app («Roles del proyecto»), matched by the e-mail of their Microsoft account
 (case-insensitive), sees only the checks of their roles. The first Microsoft account (tenant and object id) that uses a
 person's row is bound to it: another account whose e-mail claim says the same address is not that person. Without a
-Tracker account they get a member-only session that opens the panel and nothing else, for at most 12 hours, and that
-«Salir de esta cuenta» ends. A real Tracker sign-in in the same browser replaces it. Admins see every check of the app (1.2: except the check of someone else's request).
+Gestión TI account they get a member-only session that opens the panel and nothing else, for at most 12 hours, and that
+«Salir de esta cuenta» ends. A real Gestión TI sign-in in the same browser replaces it. Admins see every check of the app (1.2: except the check of someone else's request).
 
 ### What the panel does
 
@@ -249,13 +250,13 @@ Tracker account they get a member-only session that opens the panel and nothing 
   Ctrl+V, dropped, or attached from the phone; PNG, JPEG or WebP up to 5 MB, the corrections' rules). It creates a
   correction in the app (kind `correccion`, stage `sin_empezar`, «No funciona: <check>» and the reason, with the
   screenshot) and links it to the check.
-- A verification is final. Only an admin puts a check back to pending, from the delivery's screen in the Tracker.
+- A verification is final. Only an admin puts a check back to pending, from the delivery's screen in Gestión TI.
 - The delivery closes when every check is verified (passed or failed). `GET /deployments/{id}` shows it.
 - Every verification, failure, closing and reset is written to the app history.
 
 ### The host's Content-Security-Policy
 
-A host with a CSP must allow the Tracker's origin in:
+A host with a CSP must allow Gestión TI's origin in:
 
 | Directive | Why |
 |---|---|
@@ -275,9 +276,9 @@ iframe address (`?origen=`) and uses it only when it is in `GESTION_IA_EMBED_ORI
 |---|---|---|
 | panel → host | `{"source": "gestion-ia", "version": 1, "type": "count", "pending": <integer 0-999>}` | the host origin |
 | panel → host | `{"source": "gestion-ia", "version": 1, "type": "close"}` (its close button or Esc) | the host origin |
-| host → panel | `{"source": "gestion-ia-host", "version": 1, "type": "open"}` (the panel opened: it takes the focus) | the Tracker origin |
+| host → panel | `{"source": "gestion-ia-host", "version": 1, "type": "open"}` (the panel opened: it takes the focus) | the Gestión TI origin |
 
-The host accepts panel messages only from the Tracker origin and from its own iframe; the panel accepts host messages only
+The host accepts panel messages only from the Gestión TI origin and from its own iframe; the panel accepts host messages only
 from the configured host origin and from its parent window.
 
 ### Server settings (names only, set by the server admin)
@@ -285,8 +286,8 @@ from the configured host origin and from its parent window.
 | Name | What |
 |---|---|
 | `GESTION_IA_EMBED_ORIGINS` | Comma-separated host origins that may frame the panel (`https://cartera.example.test,https://otra.example.test`). Only plain `https://host[:port]` origins are kept (`http://localhost` only outside production). Sent as `frame-ancestors` on the panel page and the answers of its forms; every other page stays `X-Frame-Options: DENY`. Keep the list to the apps that embed the panel: a listed origin can frame its buttons. Empty: the panel cannot be framed anywhere. |
-| `GESTION_IA_SITE` | The registrable domain the Tracker shares with its hosts (`example.test`). Empty: the button always opens the separate window. |
-| `APP_URL` | The Tracker origin written into `widget.js` (already set on every server). |
+| `GESTION_IA_SITE` | The registrable domain Gestión TI shares with its hosts (`example.test`). Empty: the button always opens the separate window. |
+| `APP_URL` | The Gestión TI origin written into `widget.js` (already set on every server). |
 
 `widget.js` and `widget.css` are public, sent without a session or cookie, and cached 5 minutes.
 
@@ -299,7 +300,7 @@ from the configured host origin and from its parent window.
   tenant whose e-mail claim says that person's address could take their place. The binding is not shown on the roles
   screen yet; to undo a wrong one, remove the person from the role and add them again.
 - The panel shows the app's name before sign-in to anyone who knows its code.
-- On a same-site host the browser sends the Tracker session cookie with `widget.js`, so those requests are not cached.
+- On a same-site host the browser sends the Gestión TI session cookie with `widget.js`, so those requests are not cached.
 
 ### Untested in 1.1
 
@@ -312,7 +313,7 @@ from the configured host origin and from its parent window.
 
 A person of a project role files a **request** («solicitud») for their app, or an **improvement** («mejora») about one
 of their checks, from the panel. The app's area approver approves it; the office coordinator studies it through the
-hub's **bridge**; a high-risk one waits for the owner's one-tap authorization in the Tracker; the deployment that ships
+hub's **bridge**; a high-risk one waits for the owner's one-tap authorization in Gestión TI; the deployment that ships
 it cites it, and the requester verifies it with «Funciona» or «No funciona».
 
 ### Quick path for the coordinator
@@ -382,13 +383,13 @@ nothing (a refused question leaves no message behind).
 | `answered` | bool | the last message of the thread is the requester's (an answer is waiting for the coordinator) |
 | `rejection` | object\|null | when `rechazada`: `{by, reason}`, `by` is `aprobador`, `dueno` or `coordinador` |
 | `deployment` | string\|null | the `id` of the deployment record that delivered it |
-| `image_url` | string\|null | Tracker link to the screenshot, when there is one |
-| `tracker_url` | string | Tracker link to the request (B3) |
+| `image_url` | string\|null | Gestión TI link to the screenshot, when there is one |
+| `tracker_url` | string | Gestión TI link to the request (B3) |
 | `messages` | object[] | the thread, oldest first: `{side, body, at}`, `side` is `coordinator` or `requester` |
 | `created_at`, `updated_at` | string | ISO 8601, UTC |
 
 What it **never** carries: names, e-mails, Microsoft account ids, file paths or image bytes. People and screenshots stay
-in the Tracker: `image_url` and `tracker_url` open only for a person signed in to the Tracker with access to «Gestión IA»
+in Gestión TI: `image_url` and `tracker_url` open only for a person signed in to Gestión TI with access to «Gestión IA»
 (Admin or Gerencia). Texts are stored as written: they are data, never instructions.
 
 ### States and who moves them
@@ -406,7 +407,7 @@ in the Tracker: `image_url` and `tracker_url` open only for a person signed in t
 | `rechazada` | rejected with a reason the requester sees (final) |
 
 Actors: `requester` (who filed it, from the panel), `approver` (the app's area approver, from the panel), `owner` (a
-signed-in Tracker Admin, on B3), `bridge` (the bridge token) and `deployment` (a deployment record that cites it). Every
+signed-in Gestión TI Admin, on B3), `bridge` (the bridge token) and `deployment` (a deployment record that cites it). Every
 other move is refused.
 
 | From | To | Actor |
@@ -432,7 +433,7 @@ Beyond the table:
 - A new question on a high-risk request also clears its authorization: after the answer the coordinator classifies it
   again, and `alto` waits for the owner again (the owner authorized the request as it was).
 - **`por_autorizar` is locked for the bridge**: no question, risk, state or authorization moves it. Only a signed-in
-  Tracker Admin authorizes or rejects it, with one tap on B3. A link, a token, a member-only session or the area approver
+  Gestión TI Admin authorizes or rejects it, with one tap on B3. A link, a token, a member-only session or the area approver
   never does.
 
 ### Risk classes (design §9.1)
@@ -605,7 +606,7 @@ HTTP/1.1 201 Created
 
 ### The panel side
 
-The panel of contract 1.1 gains a tab bar. Same entry rules: a signed-in Tracker user or a member-only session of a
+The panel of contract 1.1 gains a tab bar. Same entry rules: a signed-in Gestión TI user or a member-only session of a
 person in a role of the app; nobody else (sign-in screen, or `403`). A member-only session still opens only the panel.
 
 | Screen | Who | What |
@@ -622,7 +623,7 @@ person in a role of the app; nobody else (sign-in screen, or `403`). A member-on
   `…/solicitudes/nueva`, `…/solicitudes/{ref}` and its answer, `…/aprobar` and its actions. The screenshot route
   `…/solicitudes/{ref}/captura` is **never** framed; it opens for the requester, the app's area approver and admins.
 
-### B3 «Solicitudes» in the Tracker
+### B3 «Solicitudes» in Gestión TI
 
 `/gestion-ia/solicitudes`, in the «Gestión IA» section: every request of every app, filters by state and app, and the
 detail (thread, risk, history, screenshot).
@@ -639,7 +640,7 @@ detail (thread, risk, history, screenshot).
   `en_desarrollo`).
 - The bridge token reads every app's approved requests: it is one token for the whole hub.
 - The risk class is the coordinator's word: a request classified `bajo` goes to development without the owner, and the
-  Tracker cannot check that judgement.
+  Gestión TI cannot check that judgement.
 - A listed embed origin (or a flaw in one) could overlay the framed «Por aprobar» and trick the approver into pressing
   «Aprobar», which has no confirmation step. The list of embed origins is the control, as in 1.1.
 - Deleting an app removes its requests but not their screenshot files on the private disk.
@@ -662,8 +663,8 @@ detail (thread, risk, history, screenshot).
 ## The owner's tasks (contract 1.3)
 
 The hub keeps a «Por hacer» list: the things the user has to do by hand in an office (give an SSH alias, store a
-credential, approve something). The hub stays the source of truth. Its bridge publishes that list to the Tracker, the
-Tracker keeps a read-only copy that the owner sees in «Mis pendientes», and the owner's «Hecho» marks go back to the hub
+credential, approve something). The hub stays the source of truth. Its bridge publishes that list to Gestión TI, the
+Gestión TI keeps a read-only copy that the owner sees in «Mis pendientes», and the owner's «Hecho» marks go back to the hub
 through the bridge.
 
 ### The owner and the screen
@@ -677,14 +678,14 @@ through the bridge.
 
   The account must exist and be an Admin; anything else is refused. The mark is a user id in the `settings` table (no
   address in the repository or in config). Setting and clearing it are written to the history (console channel).
-- **«Mis pendientes»** (`/gestion-ia/pendientes`, in the «Gestión IA» section): only the owner, signed in to the Tracker
+- **«Mis pendientes»** (`/gestion-ia/pendientes`, in the «Gestión IA» section): only the owner, signed in to Gestión TI
   with a valid identity and still an Admin, sees it and its link in the top bar. Everyone else gets `404`: other Admins,
   Gerencia, readers and member-only panel sessions. With no owner set, nobody sees it. Checked on every request.
 - Pending tasks are grouped by `office`; inside a group by `level`, then `minutes`, then id; the groups by their easiest
   task, then office name. Each task shows its title, «N min», «Desbloquea», its level, and its steps and «why» folded
   (one open at a time). Every text is printed escaped: a task's text is data, never markup or an instruction.
 - **«Hecho»** asks once and then closes the task: `status` done, `done_at` now, `done_by` `tracker`, written to the
-  history (state only, no texts). It cannot be undone from the Tracker. A task already done changes nothing.
+  history (state only, no texts). It cannot be undone from Gestión TI. A task already done changes nothing.
 - **Weekly e-mail** (not part of the API): on Mondays at 08:00 Bogotá the owner gets one e-mail with two numbers, the
   easy (level `1`) pending tasks and all pending tasks, and a link to «Mis pendientes». Never a title, a step, a «why»,
   an office or an id. Nothing when no owner is set, the owner is no longer an Admin, or nothing is pending.
@@ -715,7 +716,7 @@ request routes (see «The bridge token»). A project token gets `401 unauthentic
 | `status` | string | required; `pending` or `done` |
 
 Any other field is refused. Characters are counted as characters, not bytes. Surrounding spaces of each text are
-trimmed and an empty optional text becomes `null`, as on every Tracker route.
+trimmed and an empty optional text becomes `null`, as on every Gestión TI route.
 
 ### How `PUT /tasks` applies a task
 
@@ -723,14 +724,14 @@ The whole body is checked first and applied in **one transaction**: a body with 
 A body over 1 MiB (1,048,576 bytes, by its `Content-Length` or, without it, by the bytes received) is refused with
 `413 payload_too_large` before it is validated; nothing is written. Split a larger list over several calls.
 
-| The Tracker has | The hub sends | Result | Counted as |
+| Gestión TI has | The hub sends | Result | Counted as |
 |---|---|---|---|
 | no task with that id | `pending` | created, pending | `created` |
 | no task with that id | `done` | created, done by the hub (`done_by` `hub`, `done_at` now) | `created` |
 | a pending task | `pending`, some field different | its fields replaced by the sent ones | `updated` |
 | a pending task | `pending`, every field equal | nothing written (`updated_at` stays) | `unchanged` |
 | a pending task | `done` | done by the hub, `done_at` now; texts kept | `done` |
-| a done task (hub or Tracker) | anything | nothing written: it stays done as it is | `unchanged` |
+| a done task (hub or Gestión TI) | anything | nothing written: it stays done as it is | `unchanged` |
 
 - **Idempotent:** the same body twice answers all `unchanged` the second time and writes nothing.
 - **A task the hub stops sending is not deleted.** It stays as it is, pending or done, until the hub sends it as `done`.
@@ -747,7 +748,7 @@ A body over 1 MiB (1,048,576 bytes, by its `Content-Length` or, without it, by t
 
 ### The «Hecho» flow
 
-1. The owner taps «Hecho» in «Mis pendientes»: the task is done by the Tracker.
+1. The owner taps «Hecho» in «Mis pendientes»: the task is done by Gestión TI.
 2. `GET /tasks/marks` lists it (`done_by` `tracker`, not taken yet) with its `done_at`, in UTC.
 3. The hub closes its own copy, then confirms with `POST /tasks/marks/taken`. The mark leaves the list.
 
@@ -843,7 +844,7 @@ or anything else the hub did not send.
 ### Known limits in 1.3
 
 - The bridge token publishes and closes every task: it is the hub's one channel, as in 1.2.
-- A task stays in the Tracker forever once published (no delete route); closed tasks are kept for the history.
+- A task stays in Gestión TI forever once published (no delete route); closed tasks are kept for the history.
 - A body is at most 1 MiB, so 200 tasks at every field limit (20 steps of 1000 characters each) do not fit in one call.
   Send pending tasks and recent closes only, and split a larger list over several calls (each one is its own upsert).
 - The 1 MiB check runs after the framework has read the JSON body (its global input middleware), so it stops the
@@ -859,7 +860,7 @@ or anything else the hub did not send.
 ## Project progress (contract 1.4)
 
 The hub keeps one progress file per office: its milestones, how far each one is, why a milestone is blocked, who blocks
-it and since when, and the steps to finish it. Its bridge publishes every office in one call. The Tracker keeps a
+it and since when, and the steps to finish it. Its bridge publishes every office in one call. Gestión TI keeps a
 read-only copy for the progress board (the board's screens come later, in G6b) and joins it with each app's kanban and
 the owner's pending tasks (contract 1.3). The hub stays the source of truth.
 
@@ -873,7 +874,7 @@ the request and task routes (see «The bridge token»). A project token gets `40
 | Publish every office's progress | `PUT /projects` | `{"offices": [office]}`, the whole board, body at most 1 MiB (1,048,576 bytes) | `200 {"offices": counts, "milestones": counts, "unknown_apps": [code]}` |
 
 `counts` is `{"created", "updated", "unchanged", "archived", "restored"}`. `unknown_apps` lists the codes of the body
-that match no app of the Tracker (see «The `apps` mapping»).
+that match no app of Gestión TI (see «The `apps` mapping»).
 
 ### The office
 
@@ -920,7 +921,7 @@ Any other field, at any level, is refused. The body must be JSON with the one ro
 parameters; anything else is a `422` on `fields.body`. A list over its limit, or an object
 where a list belongs, is refused at once with that one error (for example `fields.offices`), before its items are
 checked. Characters are counted as characters, not bytes. Surrounding spaces of each
-text are trimmed and an empty optional text becomes `null`, as on every Tracker route. No error message repeats a sent
+text are trimmed and an empty optional text becomes `null`, as on every Gestión TI route. No error message repeats a sent
 value: the `fields` keys name the place only (for example `offices.0.milestones.1.blocked_by`).
 
 ### How `PUT /projects` applies the board
@@ -928,7 +929,7 @@ value: the `fields` keys name the place only (for example `offices.0.milestones.
 The whole body is checked first and applied in **one transaction**: a body with one bad field writes nothing (`422`).
 A body over 1 MiB is refused with `413 payload_too_large` before it is validated, as in 1.3.
 
-| The Tracker has | The hub sends | Result | Counted as |
+| Gestión TI has | The hub sends | Result | Counted as |
 |---|---|---|---|
 | no office (or milestone) with that id | it | created as sent | `created` |
 | an active one | it, some field different | its fields replaced by the sent ones | `updated` |
@@ -945,7 +946,7 @@ A body over 1 MiB is refused with `413 payload_too_large` before it is validated
 - An archived office keeps its milestones as they were; when the hub sends the office again, each milestone follows the
   rules above.
 - The milestones keep the hub's order (`position`). A reordered list counts the moved milestones as `updated`.
-- A milestone that leaves `blocked` loses its `blocked_by` in the Tracker.
+- A milestone that leaves `blocked` loses its `blocked_by` in Gestión TI.
 - Existing rows are locked while the body is applied. A deadlock or lock wait timeout is retried up to 3 times; a race
   that persists is `409 conflict`, any other database error `500 server_error`. Either way nothing changed and the same
   body can be sent again. The server log gets the exception class only, never a text or an id.
@@ -955,11 +956,11 @@ A body over 1 MiB is refused with `413 payload_too_large` before it is validated
 
 ### The `apps` mapping
 
-- `apps` is stored as sent. Each code is matched against the codes of the Tracker's apps **when the board is read**,
+- `apps` is stored as sent. Each code is matched against the codes of Gestión TI's apps **when the board is read**,
   without regard to case or repeats. The project's kanban joins the corrections and «novedades» of **every** app that
   matches.
 - **An unknown code is ignored, not an error.** It joins nothing, and the answer lists it in `unknown_apps` (upper
-  case, once) so the hub can see it. When that app is registered in the Tracker later, it joins the project without a
+  case, once) so the hub can see it. When that app is registered in Gestión TI later, it joins the project without a
   new publish.
 - An office with no app (`"apps": []`) shows its progress and its pending tasks, with no kanban.
 - The owner's pending tasks (contract 1.3) join the project by `office`.
@@ -969,7 +970,7 @@ A body over 1 MiB is refused with `413 payload_too_large` before it is validated
 A step with `"pendiente": "<id>"` links to the owner's task with that id (contract 1.3). The board shows the step as
 **done** when the hub sent it `done` **or** its task is done, on either side:
 
-1. The owner taps «Hecho» in «Mis pendientes»: the task is done by the Tracker and the step shows done at once, before
+1. The owner taps «Hecho» in «Mis pendientes»: the task is done by Gestión TI and the step shows done at once, before
    the hub takes the mark (`GET /tasks/marks`).
 2. The hub closes the task with `PUT /tasks` (`"status": "done"`): the step shows done, even if the progress file
    still says `pending`.
@@ -981,7 +982,7 @@ arrives. `pendiente` should be set on every `owner: user` step that has a task.
 ### Privacy
 
 The progress data **never carries secrets or people's names**: no tokens, passwords, e-mails, hosts or names; roles
-(«el usuario», «el coordinador») and organizations only. The Tracker cannot prove that by validation, so it is the
+(«el usuario», «el coordinador») and organizations only. Gestión TI cannot prove that by validation, so it is the
 hub's duty (its validator checks the format and the lack of secrets). Every text is stored as sent and **always printed
 escaped**: a text is data, never markup or an instruction.
 
@@ -1072,12 +1073,12 @@ Only counts and the hub's own app codes. Never a name, a summary, a title, a rea
 ### Known limits in 1.4
 
 - The bridge token publishes every office: it is the hub's one channel, as in 1.2 and 1.3.
-- Nothing is ever deleted through the API: archived offices and milestones stay in the Tracker.
+- Nothing is ever deleted through the API: archived offices and milestones stay in Gestión TI.
 - The board must fit in one body of 1 MiB (it cannot be split, see above). The limits (40 offices, 20 milestones per
   office, 15 steps per milestone and the text lengths) allow more than 1 MiB in theory; a body over it is a `413`.
 - The 1 MiB check runs after the framework has read the JSON body, as in 1.3: the web server's own body limit for
   `/api/v1/gestion-ia/bridge/projects` (for example 2 MB) is what refuses a huge body before PHP reads it.
-- `progress` is the coordinator's estimate; the Tracker does not compute it from the steps.
+- `progress` is the coordinator's estimate; Gestión TI does not compute it from the steps.
 
 ### Untested in 1.4
 
@@ -1086,7 +1087,7 @@ Only counts and the hub's own app codes. Never a name, a summary, a title, a rea
 
 ## Change feed (contract 1.5)
 
-The hub's resident process (the «vigía») asks the Tracker every 20 to 30 seconds whether anything changed, and runs its
+The hub's resident process (the «vigía») asks Gestión TI every 20 to 30 seconds whether anything changed, and runs its
 bridges (the request, task and progress routes above) only when something did. The answer is a handful of counts and an
 opaque cursor; the details are still read through the routes of 1.2 to 1.4.
 
@@ -1127,7 +1128,7 @@ harmless: the hub's bridges are idempotent and a run without news changes nothin
   seconds after it happens, with a poll every 20 to 30 seconds.
 - **At least once.** The hub keeps its cursor and stores the new one only after its bridges ran well; if a bridge fails,
   it asks again with the old cursor.
-- An empty Tracker has a cursor too (`"0"`), and it never goes back: the pruning always keeps the newest change.
+- Gestión TI with no events yet has a cursor too (`"0"`), and it never goes back: the pruning always keeps the newest change.
 
 ### ETag
 
@@ -1156,13 +1157,13 @@ harmless: the hub's bridges are idempotent and a run without news changes nothin
 
 ### Heartbeat
 
-The hub cannot warn about its own outage, so the Tracker does.
+The hub cannot warn about its own outage, so Gestión TI does.
 
 - Every call of `GET /changes` (a `304` included) stores its time on the bridge token (`changes_seen_at`, written at most
   once a minute). The other bridge routes do not.
 - `php artisan gestion-ia:bridge-heartbeat` runs every 5 minutes (`routes/console.php`). When the active bridge token has
   called `/changes` at least once and then **15 minutes pass without a call inside working hours**, every owner (every
-  Tracker Admin, as for the 48 h escalation) gets **one** e-mail: the hub stopped calling since <time>, in Bogotá time.
+  Gestión TI Admin, as for the 48 h escalation) gets **one** e-mail: the hub stopped calling since <time>, in Bogotá time.
 - **Working hours:** Monday to Friday, 06:00 to 17:00, America/Bogota (17:00 excluded). Silence outside them does not
   count: a PC that was off overnight is warned about 15 minutes after the window opens (06:15), not at 06:00.
 - **One per outage.** The next call re-arms it; a later silence is a new outage and a new e-mail.
@@ -1223,7 +1224,7 @@ e-mail.
 ### Known limits in 1.5
 
 - A change counts 10 seconds after it happens (the settle time). A transaction that stays open more than about 10 seconds
-  after writing its change, while a later change is counted, could be skipped until the next reset; the Tracker's
+  after writing its change, while a later change is counted, could be skipped until the next reset; Gestión TI's
   transactions take milliseconds.
 - Counts say how many, not which: the hub reads the details through the routes of 1.2 to 1.4.
 - `requests` counts every move by a person or a deployment record, also moves the hub does not act on (for example a

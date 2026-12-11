@@ -3,7 +3,7 @@
 Status: **IMPLEMENTED** (design approved 2026-11-20; one picture per item). Ticket `20261120-panel-004`.
 
 A machine-to-machine HTTP API so the Panel coordinator can create, list, complete and reopen the items
-(`kind` = `correccion` or `novedad`) of **the Panel's app** in the tracker, with no Microsoft sign-in and no manual
+(`kind` = `correccion` or `novedad`) of **the Panel's app** in Gestión TI, with no Microsoft sign-in and no manual
 steps. It reuses the existing `Correction` model, `CorrectionImageStore` (image rules), `CorrectionObserver` and the
 audit log; it adds no second source of truth.
 
@@ -31,7 +31,7 @@ audit log; it adds no second source of truth.
 - The server keeps only the **hash**, in an environment variable whose NAME is `PANEL_API_TOKEN_HASH` (read by
   `config/panel_api.php`; never `env()` outside config). The Panel keeps the token in its own environment variable.
   Neither value is ever in a repository, ticket, doc or log.
-- The app the token may touch is also configuration: `PANEL_API_APP_CODE` (the Panel's app code in the tracker). The
+- The app the token may touch is also configuration: `PANEL_API_APP_CODE` (the Panel's app code in Gestión TI). The
   app is **never taken from the request**; the path carries no app code, so there is nothing to tamper with.
 - Rotation: generate a new token, replace the hash variable, `config:cache`, replace the Panel's variable. An empty
   hash disables the API (every call answers 401).
