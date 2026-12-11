@@ -92,3 +92,4 @@ main, `public/build`.
 - 2026-12-11 BC3: heartbeat (`changes_seen_at` / `silence_alerted_at` on the token, `gestion-ia:bridge-heartbeat` every 5 minutes, e-mail kind `gia_escalation`, changed to `gia_bridge_silent` in BC4), test first (`GestionIaBridgeHeartbeatTest` RED on the missing notifier and columns, then 16 green).
 - 2026-12-11 checks: `php artisan test --exclude-group mysql` 3341 passed; pint passed on the changed files; route and schedule lists show the new route and commands. Untested: MariaDB (CI job `mysql`), a real Graph e-mail, the real vigía.
 - 2026-12-11 BC4: dedicated outbox kind `gia_bridge_silent` for the heartbeat e-mail, test first (RED on the missing constant, then green). No DB constraint on `kind`, so no migration.
+- 2026-12-11 BC5: `gia_bridge_silent` in `gestion-ia:recipients` (owner row) and in `mail:preview gia-bridge-silent` (invented time, reads no token, event or user), test first (RED: 4 failures, then green).

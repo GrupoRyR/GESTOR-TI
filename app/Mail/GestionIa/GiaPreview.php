@@ -7,6 +7,7 @@ use App\Models\Deployment;
 use App\Models\DeploymentCheck;
 use App\Models\ProjectRole;
 use App\Models\TrackedApp;
+use App\Support\GestionIa\BridgeHeartbeat;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -34,12 +35,16 @@ final class GiaPreview
         'gia-reminder',
         'gia-escalation',
         'gia-owner-tasks',
+        'gia-bridge-silent',
     ];
 
     /** The invented counts of the owner's weekly e-mail: easy (level 1) and total pending. */
     public const OWNER_EASY = 3;
 
     public const OWNER_PENDING = 7;
+
+    /** The invented last call of the hub in the heartbeat preview (contract 1.5): never read from a token. */
+    public const BRIDGE_LAST_CALL = '14/12/2026 10:00';
 
     /** The invented question and version the request previews show: a preview never reads a real request's thread. */
     public const QUESTION = '¿El filtro debe incluir las ciudades sin clientes activos?';
@@ -50,6 +55,12 @@ final class GiaPreview
     {
         if ($kind === 'gia-owner-tasks') {
             return OwnerTasksEmail::build(self::OWNER_EASY, self::OWNER_PENDING, $base)->html;
+        }
+
+        if ($kind === 'gia-bridge-silent') {
+            $lastCall = CarbonImmutable::createFromFormat('d/m/Y H:i', self::BRIDGE_LAST_CALL, GiaMail::TIMEZONE);
+
+            return BridgeSilenceEmail::build($lastCall, BridgeHeartbeat::SILENT_MINUTES, $base)->html;
         }
 
         $now = CarbonImmutable::now();

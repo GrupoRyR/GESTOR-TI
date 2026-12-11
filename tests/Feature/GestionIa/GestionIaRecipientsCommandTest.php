@@ -47,6 +47,7 @@ class GestionIaRecipientsCommandTest extends TestCase
 
         $this->assertMatchesRegularExpression('/gia_delivery.*Owner \(admins\).*admin1@example\.test/', $output);
         $this->assertMatchesRegularExpression('/gia_escalation.*Owner \(admins\).*admin1@example\.test/', $output);
+        $this->assertMatchesRegularExpression('/gia_bridge_silent.*Owner \(admins\).*admin1@example\.test/', $output);
         $this->assertMatchesRegularExpression('/TI: TI y seguridad.*tomas@example\.test/', $output);
         $this->assertMatchesRegularExpression('/Area: Gerente de cartera.*laura@example\.test/', $output);
         $this->assertMatchesRegularExpression('/por_aprobar.*Approver: Gerente de cartera.*laura@example\.test/', $output);

@@ -321,7 +321,8 @@ for it (phases G1 to G3 of `odd/tasks/gestion-ia.md`).
   checks say something changed. Counts and an opaque cursor only; `ETag` / `304`. The events are kept 30 days
   (`gestion-ia:bridge-events-prune`, daily at 03:30 Bogotá). Once the hub has called it, `gestion-ia:bridge-heartbeat`
   (every 5 minutes) e-mails the owners once per outage when it stays silent 15 minutes in working hours (Monday to
-  Friday, 08:00 to 18:00 Bogotá; `bridge_heartbeat` in `config/gestion_ia.php`, no environment value). See «Change feed
+  Friday, 08:00 to 18:00 Bogotá; `bridge_heartbeat` in `config/gestion_ia.php`, no environment value). Preview:
+  `php artisan mail:preview gia-bridge-silent`. See «Change feed
   (contract 1.5)» in [docs/gestion-ia-api.md](docs/gestion-ia-api.md).
 - **Weekly e-mail to the owner.** `gestion-ia:owner-digest` runs Mondays at 08:00 Bogotá (scheduled in
   `routes/console.php`, `withoutOverlapping`, no new cron line) and sends the owner one e-mail (kind `gia_owner_tasks`)

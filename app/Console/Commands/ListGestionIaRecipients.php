@@ -31,7 +31,7 @@ class ListGestionIaRecipients extends Command
 
         $rows = [];
         foreach (GiaAudience::owners() as $email) {
-            $rows[] = ['gia_delivery, gia_check_failed, gia_escalation, gia_request (por_autorizar)', 'Owner (admins)', $email];
+            $rows[] = ['gia_delivery, gia_check_failed, gia_escalation, gia_request (por_autorizar), gia_bridge_silent (hub heartbeat, every app)', 'Owner (admins)', $email];
         }
 
         $roles = ProjectRole::query()->where('app_id', $app->getKey())->orderBy('name')->get();
