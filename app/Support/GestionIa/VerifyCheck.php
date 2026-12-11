@@ -33,6 +33,7 @@ use Throwable;
  *   The picture belongs to the correction; the check keeps the reason.
  * - The delivery closes in the same transaction as its last verification.
  * - G4: a failure e-mails the owner (CheckFailedNotifier) inside its transaction.
+ * - Contract 1.5: a failure and a reset each write a `checks` change event for the hub, in the same transaction.
  * - Every change is audited in the app history: by the signed-in user, or by the label «<name> (Gestión IA)» when the
  *   person verified in a member-only session.
  */
@@ -108,6 +109,7 @@ final class VerifyCheck
                     // G4: the owner hears about it in this transaction (a rollback queues nothing); never the screenshot.
                     // The history entry's id makes each failure its own notice, even after a reset in the same second.
                     $this->failedNotifier->notify($check, (int) $entry->getKey());
+                    BridgeEvents::record(BridgeEvents::CHECKS);
                     $this->settleRequest($check, AppRequest::STATUS_DEVELOPMENT);
                     $kept = true;
 
@@ -154,6 +156,7 @@ final class VerifyCheck
                 'escalated_at' => null,
             ])->save();
             AuditRecorder::record($check, (int) $deployment->app_id, 'reset', $old, ['check' => $old['check']]);
+            BridgeEvents::record(BridgeEvents::CHECKS);
 
             if ($deployment->isClosed()) {
                 $deployment->forceFill(['status' => Deployment::STATUS_OPEN, 'closed_at' => null])->save();

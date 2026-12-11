@@ -160,12 +160,40 @@ class PreviewGestionIaMailTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_the_bridge_silent_preview_shows_an_invented_time_without_touching_the_database(): void
+    {
+        $writes = [];
+        $reads = [];
+        DB::listen(function ($query) use (&$writes, &$reads): void {
+            if (preg_match('/^\s*(insert|update|delete|replace|create|drop|alter)\b/i', $query->sql) === 1) {
+                $writes[] = $query->sql;
+            }
+            if (preg_match('/\b(gestion_ia_tokens|gestion_ia_bridge_events|users)\b/i', $query->sql) === 1) {
+                $reads[] = $query->sql;
+            }
+        });
+
+        $this->assertSame(0, Artisan::call('mail:preview', ['kind' => 'gia-bridge-silent']));
+        $html = Artisan::output();
+
+        $this->assertStringContainsString('<html lang="es"', $html);
+        $this->assertStringContainsString('El centro dejó de consultar el Tracker', $html);
+        $this->assertStringContainsString('Última consulta: <strong>'.GiaPreview::BRIDGE_LAST_CALL.'</strong>', $html);
+        $this->assertStringContainsString('más de 15 minutos', $html);
+        $this->assertStringNotContainsString('trk_gia_', $html);
+        $this->assertSame([], $writes);
+        $this->assertSame([], $reads);
+        Queue::assertNothingPushed();
+        Http::assertNothingSent();
+    }
+
     public function test_an_unknown_kind_lists_the_gestion_ia_kinds(): void
     {
         $this->assertSame(1, Artisan::call('mail:preview', ['kind' => 'gia-nope']));
 
         $output = Artisan::output();
         $this->assertStringContainsString('gia-owner-tasks', $output);
+        $this->assertStringContainsString('gia-bridge-silent', $output);
         foreach (array_keys(self::KINDS) as $kind) {
             $this->assertStringContainsString($kind, $output);
         }

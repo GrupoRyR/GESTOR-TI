@@ -48,6 +48,11 @@ class MariaDbSchemaTest extends TestCase
             'id', 'week_start', 'project_id', 'milestone_external_id', 'progress', 'state',
         ]));
         $this->assertContains('gestion_ia_progress_snapshots_week_unique', $this->uniqueIndexes('gestion_ia_progress_snapshots'));
+
+        // Contract 1.5: the bridge change events, append-only, with the index the pruning and the cursor use.
+        $this->assertTrue(Schema::hasColumns('gestion_ia_bridge_events', ['id', 'type', 'created_at']));
+        $this->assertContains('gestion_ia_bridge_events_created_index', collect(Schema::getIndexes('gestion_ia_bridge_events'))->pluck('name')->all());
+        $this->assertTrue(Schema::hasColumns('gestion_ia_tokens', ['changes_seen_at', 'silence_alerted_at']));
     }
 
     public function test_the_inbound_ledger_key_is_compared_byte_for_byte(): void

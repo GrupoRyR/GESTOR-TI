@@ -22,6 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - Missing, malformed, unknown, revoked, wrong-scope and orphaned tokens all answer the same 401, with no hint.
  * - Failures are counted per client address (10 a minute, then 429 for further failures only); successful calls are
  *   counted per token (60 a minute). The address is right only when TRUSTED_PROXIES lists the real proxy.
+ * - The optional second parameter picks the bucket of the successful calls: `changes` (contract 1.5, the hub's cheap
+ *   `GET /bridge/changes`) counts in its own bucket of 10 a minute per token, so polling it never spends the 60 of the
+ *   other bridge routes, and they never spend its 10.
  * - A project token's app is handed to the controller as the request attribute `gestion_ia_app`; the request never
  *   names it. A bridge token has no app.
  * - `last_used_at` is written at most once a minute. Nothing here logs the header or the token.
@@ -32,9 +35,15 @@ class AuthenticateGestionIaToken
 
     public const TOKEN_ATTRIBUTE = 'gestion_ia_token';
 
+    /** The bucket of `GET /bridge/changes` (contract 1.5). */
+    public const BUCKET_CHANGES = 'changes';
+
+    /** Calls a minute per token to `GET /bridge/changes` when the config says nothing usable. */
+    public const CHANGES_PER_MINUTE = 10;
+
     private const MAX_TOKEN_LENGTH = 200;
 
-    public function handle(Request $request, Closure $next, string $scope = GestionIaToken::SCOPE_PROJECT): Response
+    public function handle(Request $request, Closure $next, string $scope = GestionIaToken::SCOPE_PROJECT, string $bucket = ''): Response
     {
         $bridge = $scope === GestionIaToken::SCOPE_BRIDGE;
 
@@ -57,8 +66,9 @@ class AuthenticateGestionIaToken
             return ApiError::response(401, 'unauthenticated', 'Missing or invalid token.', null, ['WWW-Authenticate' => 'Bearer']);
         }
 
-        $tokenKey = 'gestion-ia-token:'.$token->getKey();
-        $limit = max(1, (int) config('gestion_ia.rate_per_minute'));
+        [$tokenKey, $limit] = $bucket === self::BUCKET_CHANGES
+            ? ['gestion-ia-changes:'.$token->getKey(), max(1, (int) config('gestion_ia.bridge_changes.per_minute', self::CHANGES_PER_MINUTE))]
+            : ['gestion-ia-token:'.$token->getKey(), max(1, (int) config('gestion_ia.rate_per_minute'))];
 
         if (RateLimiter::tooManyAttempts($tokenKey, $limit)) {
             return $this->tooMany(RateLimiter::availableIn($tokenKey));

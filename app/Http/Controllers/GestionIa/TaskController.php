@@ -4,6 +4,7 @@ namespace App\Http\Controllers\GestionIa;
 
 use App\Http\Controllers\Controller;
 use App\Models\GestionIaTask;
+use App\Support\GestionIa\TaskBoard;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -37,14 +38,15 @@ class TaskController extends Controller
 
     /**
      * «Hecho» on one task: done now, by the Tracker, audited. A task already done changes nothing (a second tap, or the
-     * hub closed it first); an unknown id is 404. It cannot be undone from the Tracker.
+     * hub closed it first); an unknown id is 404. It cannot be undone from the Tracker. A real close is a `marks` change
+     * event for the hub (contract 1.5), written with it (TaskBoard::markDone).
      */
     public function done(string $taskId): RedirectResponse
     {
         $task = GestionIaTask::query()->findOrFail((int) $taskId);
 
         // Audited as this signed-in user on the web channel (AuditContext defaults).
-        $closed = $task->markDoneByTracker();
+        $closed = TaskBoard::markDone($task);
 
         return redirect()->route('gestion-ia.tasks.index')->with('status', $closed
             ? 'Tarea marcada como hecha. El centro la recogerá en su próxima sincronización.'

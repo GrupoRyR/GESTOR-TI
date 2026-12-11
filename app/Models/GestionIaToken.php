@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *   without `gia_`), and the middleware refuses anything without the prefix before looking it up.
  * - `project` tokens belong to one app; `bridge` (G3) to none.
  * - Creating and revoking are written to the audit log (name and scope, never the hash).
+ * - Contract 1.5: the bridge token also keeps when it last called `GET /bridge/changes` (`changes_seen_at`) and when the
+ *   owners were last told that the hub stopped calling (`silence_alerted_at`); see BridgeSilenceNotifier.
  */
 class GestionIaToken extends Model
 {
@@ -47,6 +49,8 @@ class GestionIaToken extends Model
         return [
             'last_used_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'changes_seen_at' => 'datetime',
+            'silence_alerted_at' => 'datetime',
         ];
     }
 
@@ -135,6 +139,22 @@ class GestionIaToken extends Model
         self::query()->whereKey($this->getKey())->update(['last_used_at' => $now]);
         $this->last_used_at = $now;
         $this->syncOriginalAttribute('last_used_at');
+    }
+
+    /**
+     * Records a call of `GET /bridge/changes` (contract 1.5), at most once every TOUCH_EVERY_SECONDS: the heartbeat that
+     * BridgeSilenceNotifier watches. A plain query: it is not an audited change.
+     */
+    public function touchChanges(): void
+    {
+        $now = now();
+        if ($this->changes_seen_at !== null && $this->changes_seen_at->gt($now->copy()->subSeconds(self::TOUCH_EVERY_SECONDS))) {
+            return;
+        }
+
+        self::query()->whereKey($this->getKey())->update(['changes_seen_at' => $now]);
+        $this->changes_seen_at = $now;
+        $this->syncOriginalAttribute('changes_seen_at');
     }
 
     /**

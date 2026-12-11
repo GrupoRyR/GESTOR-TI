@@ -41,6 +41,9 @@ class OutboundEmail extends Model
     /** Gestión IA (G4b): the weekly count of the owner's pending tasks, to the owner only. Counts and a link, no task text. */
     public const KIND_GIA_OWNER_TASKS = 'gia_owner_tasks';
 
+    /** Gestión IA (contract 1.5): the hub stopped calling the bridge change feed, to the owners. The time only. */
+    public const KIND_GIA_BRIDGE_SILENT = 'gia_bridge_silent';
+
     public const KINDS = [
         self::KIND_NEW_APP,
         self::KIND_DAILY_DIGEST,
@@ -50,6 +53,7 @@ class OutboundEmail extends Model
         self::KIND_GIA_ESCALATION,
         self::KIND_GIA_REQUEST,
         self::KIND_GIA_OWNER_TASKS,
+        self::KIND_GIA_BRIDGE_SILENT,
     ];
 
     public const STATUS_PENDING = 'pending';

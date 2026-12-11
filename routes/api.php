@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\GestionIaBridgeChangesController;
 use App\Http\Controllers\Api\GestionIaBridgeController;
 use App\Http\Controllers\Api\GestionIaBridgeProjectController;
 use App\Http\Controllers\Api\GestionIaBridgeTaskController;
@@ -59,3 +60,10 @@ Route::prefix('v1/gestion-ia/bridge')->middleware(AuthenticateGestionIaToken::cl
         Route::put('projects', [GestionIaBridgeProjectController::class, 'publish'])
             ->middleware(LimitRequestBody::class.':'.LimitRequestBody::DEFAULT_BYTES)->name('projects.publish');
     });
+
+// Contract 1.5 (T2): the hub's cheap «anything new?» poll. Same bridge token and HTTPS rule, but its own bucket of 10 calls
+// a minute per token (AuthenticateGestionIaToken::BUCKET_CHANGES), apart from the 60 of the routes above. Counts and an
+// opaque cursor only (App\Support\GestionIa\BridgeChanges).
+Route::get('v1/gestion-ia/bridge/changes', [GestionIaBridgeChangesController::class, 'show'])
+    ->middleware(AuthenticateGestionIaToken::class.':'.GestionIaToken::SCOPE_BRIDGE.','.AuthenticateGestionIaToken::BUCKET_CHANGES)
+    ->name('api.gestion-ia.bridge.changes');
