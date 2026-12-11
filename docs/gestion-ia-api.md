@@ -1163,8 +1163,8 @@ The hub cannot warn about its own outage, so the Tracker does.
 - `php artisan gestion-ia:bridge-heartbeat` runs every 5 minutes (`routes/console.php`). When the active bridge token has
   called `/changes` at least once and then **15 minutes pass without a call inside working hours**, every owner (every
   Tracker Admin, as for the 48 h escalation) gets **one** e-mail: the hub stopped calling since <time>, in Bogotá time.
-- **Working hours:** Monday to Friday, 08:00 to 18:00, America/Bogota. Silence outside them does not count: a PC that was
-  off overnight is warned about 15 minutes after the window opens (08:15), not at 08:00.
+- **Working hours:** Monday to Friday, 06:00 to 17:00, America/Bogota (17:00 excluded). Silence outside them does not
+  count: a PC that was off overnight is warned about 15 minutes after the window opens (06:15), not at 06:00.
 - **One per outage.** The next call re-arms it; a later silence is a new outage and a new e-mail.
 - **Not armed** before the first `/changes` call, so nothing is sent until the hub's vigía exists. Revoking the bridge token
   silences it too.
@@ -1172,8 +1172,9 @@ The hub cannot warn about its own outage, so the Tracker does.
 - The e-mail carries the time of the last call and the threshold only: no token, request, name or other data. Outbox kind
   `gia_bridge_silent` (its own, never counted with the 48 h escalations), dedupe key `bridge-silent:<token id>:<last call>`.
 - Server settings (names only, in `config/gestion_ia.php`, `bridge_heartbeat`, not read from the environment):
-  `silent_minutes`, `timezone`, `days` (ISO, 1 Monday … 7 Sunday), `from`, `until` (`HH:MM`, `until` excluded). A value
-  that is missing or unusable falls back to the defaults above. The change route's own settings are under
+  `silent_minutes`, `timezone`, `days` (ISO, 1 Monday … 7 Sunday), `from`, `until` (`HH:MM`, `until` excluded). The
+  shipped config holds the working hours above. A value that is missing or unusable falls back to the code defaults in
+  `App\Support\GestionIa\BridgeHeartbeat` (15 minutes, Monday to Friday, 08:00 to 18:00 Bogotá). The change route's own settings are under
   `bridge_changes`: `per_minute` (10), `settle_seconds` (10), `retention_days` (30).
 
 ### Examples (changes)

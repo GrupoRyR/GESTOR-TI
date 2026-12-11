@@ -34,14 +34,15 @@ return [
 
     // Contract 1.5 (T2), the heartbeat of `GET /bridge/changes`: once the hub has called it, the owners get one e-mail per
     // outage when it stays silent this many minutes inside the working hours below (ISO days, 1 Monday … 7 Sunday; `from`
-    // included, `until` excluded, HH:MM in `timezone`). Not read from the environment; an unusable value falls back to
-    // the defaults in App\Support\GestionIa\BridgeHeartbeat (15 minutes, Monday to Friday, 08:00 to 18:00 Bogotá).
+    // included, `until` excluded, HH:MM in `timezone`). Monday to Friday, 06:00 to 17:00 Bogotá (user decision,
+    // 2026-12-11). Not read from the environment; an unusable value falls back to the defaults in
+    // App\Support\GestionIa\BridgeHeartbeat.
     'bridge_heartbeat' => [
         'silent_minutes' => 15,
         'timezone' => 'America/Bogota',
         'days' => [1, 2, 3, 4, 5],
-        'from' => '08:00',
-        'until' => '18:00',
+        'from' => '06:00',
+        'until' => '17:00',
     ],
 
     // The registrable domain the Tracker shares with its host apps (for example `example.test`). widget.js opens the panel
