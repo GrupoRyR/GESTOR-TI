@@ -316,6 +316,11 @@ for it (phases G1 to G3 of `odd/tasks/gestion-ia.md`).
   «Hecho» marks back with `GET .../tasks/marks` and `POST .../tasks/marks/taken`, with the same bridge token. A task the
   hub stops sending is never deleted. Fields, limits and errors: «The owner's tasks (contract 1.3)» in
   [docs/gestion-ia-api.md](docs/gestion-ia-api.md).
+- **Change feed (contract 1.5).** The hub polls `GET /api/v1/gestion-ia/bridge/changes?after=<cursor>` with the same
+  bridge token (its own limit of 10 a minute) and runs its bridges only when the counts of marks, requests, answers or
+  checks say something changed. Counts and an opaque cursor only; `ETag` / `304`. The events are kept 30 days
+  (`gestion-ia:bridge-events-prune`, daily at 03:30 Bogotá). See «Change feed (contract 1.5)» in
+  [docs/gestion-ia-api.md](docs/gestion-ia-api.md).
 - **Weekly e-mail to the owner.** `gestion-ia:owner-digest` runs Mondays at 08:00 Bogotá (scheduled in
   `routes/console.php`, `withoutOverlapping`, no new cron line) and sends the owner one e-mail (kind `gia_owner_tasks`)
   with the count of easy (level 1) pending tasks, the total pending and a link to the screen. Never a task's title,

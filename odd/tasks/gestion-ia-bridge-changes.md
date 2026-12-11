@@ -38,7 +38,7 @@ main, `public/build`.
 | ID | Task | Route | Status |
 |----|------|-------|--------|
 | BC1 | Events table, model, factory, emission points (marks, requests, answers, checks) in the same transaction, no emission for bridge moves, daily pruning, MariaDB schema test | agent | done |
-| BC2 | `GET /bridge/changes`: cursor, reset rules, capped counts, ETag / 304, own 10/min limiter, privacy; docs section 1.5 | agent | pending |
+| BC2 | `GET /bridge/changes`: cursor, reset rules, capped counts, ETag / 304, own 10/min limiter, privacy; docs section 1.5 | agent | done |
 | BC3 | Heartbeat: last `/changes` call stored on the token, scheduled check every 5 minutes, one e-mail per outage in working hours, re-arm; docs | agent | pending |
 
 ## Decisions
@@ -86,3 +86,4 @@ main, `public/build`.
 
 - 2026-12-11: feature doc created; branch `feat/gestion-ia-bridge-changes` from eafcb2f.
 - 2026-12-11 BC1: events table, emission points and pruning, test first (`GestionIaBridgeEventsTest` RED on the missing classes, then 17 green).
+- 2026-12-11 BC2: `GET /bridge/changes` with its own limiter bucket, settle time, capped counts and ETag, test first (`GestionIaBridgeChangesApiTest` RED with 404 on all 31, then green); docs «Change feed (contract 1.5)».

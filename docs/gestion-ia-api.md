@@ -1,20 +1,23 @@
-# Gestión IA deliveries API, component, requests, owner's tasks and project progress (contract `despliegues-gestion-ia` 1.4)
+# Gestión IA deliveries API, component, requests, owner's tasks, project progress and change feed (contract `despliegues-gestion-ia` 1.5)
 
 Status: **IMPLEMENTED**. 1.0 (the deliveries API) in G1, ticket `20261127-tracker-006`; 1.1 (the verification panel and
 `widget.js`, see «The component (contract 1.1)» below) in G2, ticket `20261127-tracker-007`; 1.2 (requests, the hub's
 bridge and the link from a deployment to the requests it delivers, see «Requests and the bridge (contract 1.2)» below) in
 G3, ticket `20261130-tracker-001`; 1.3 (the owner's manual to-dos on the bridge and the «Mis pendientes» screen, see
 «The owner's tasks (contract 1.3)» below) in G4b, ticket `20261130-tracker-005`; 1.4 (every office's progress on the
-bridge, see «Project progress (contract 1.4)» below) in G6a, ticket `20261202-tracker-001`. Source of the contract that the
+bridge, see «Project progress (contract 1.4)» below) in G6a, ticket `20261202-tracker-001`; 1.5 (the hub's change feed,
+see «Change feed (contract 1.5)» below) in T2. Source of the contract that the
 coordinator publishes in the hub after the merge. 1.1 changes nothing in the API of 1.0 except the audit actor note on
 `office`. 1.2 is additive: a 1.0 or 1.1 client keeps working unchanged (a record without `requests` keeps its hash, and
 the answer only gains the `requests` list). 1.3 is additive too: three new bridge routes; nothing of 1.2 changes. 1.4
-is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes.
+is additive: one new bridge route, `PUT /projects`; nothing of 1.3 changes. 1.5 is additive: one new bridge route,
+`GET /changes`, with its own limit; nothing of 1.4 changes.
 
 ### Changelog
 
 | Version | What changed |
 |---|---|
+| 1.5 | Bridge: `GET /changes?after=<cursor>`, counts of marks, requests, answers and checks since an opaque cursor, `ETag` / `304`, its own limit of 10 a minute. |
 | 1.4 | Bridge: `PUT /projects`, every office's progress (milestones, blockers, steps) in one body; archive of what the hub stops sending; `apps` mapping; `pendiente` link to the owner's tasks. |
 | 1.3 | Bridge: `PUT /tasks`, `GET /tasks/marks`, `POST /tasks/marks/taken`. Tracker: «Mis pendientes» for one owner account, `php artisan gestion-ia:owner`. |
 | 1.2 | Requests and improvements, the bridge token and its request routes, `requests` on a deployment record. |
@@ -334,7 +337,8 @@ it cites it, and the requester verifies it with «Funciona» or «No funciona».
   `php artisan gestion-ia:token --bridge --revoke=<id>`. Rotation is revoke, then make a new one. An app code together
   with `--bridge` is refused.
 - Same transport and limits as the deliveries API: `Authorization: Bearer` only, HTTPS only (`403 https_required` before
-  the token is read), 60 requests a minute per token, 10 failed token checks a minute per client address.
+  the token is read), 60 requests a minute per token, 10 failed token checks a minute per client address. `GET /changes`
+  (1.5) has its own 10 a minute instead, apart from these 60.
 - **Scopes do not cross.** A project token on a bridge route and the bridge token on a deliveries route both get the same
   `401 unauthenticated` as an unknown token.
 - The bridge token reads **every app's** requests, but only those the area approver approved: a request waiting for
@@ -1080,10 +1084,135 @@ Only counts and the hub's own app codes. Never a name, a summary, a title, a rea
 - MariaDB 10.11 (the `gestion_ia_projects` and `gestion_ia_milestones` migration and the row locks ran on SQLite only).
 - Two publishes at the same instant (one retry on a unique-key hit, not exercised).
 
-## Not in 1.4
+## Change feed (contract 1.5)
 
-- The hub side of the tasks and of the progress: its bridge clients and the mod reading the Tracker marks.
-- The progress board's screens («Progreso», one project, the boss view), the boss's access and the weekly history (G6b).
+The hub's resident process (the «vigía») asks the Tracker every 20 to 30 seconds whether anything changed, and runs its
+bridges (the request, task and progress routes above) only when something did. The answer is a handful of counts and an
+opaque cursor; the details are still read through the routes of 1.2 to 1.4.
+
+### Change route
+
+Base: `https://<tracker host>/api/v1/gestion-ia/bridge`. Same bridge token, HTTPS rule and error shape as the other bridge
+routes (see «The bridge token»). A project token gets `401 unauthenticated`.
+
+| Action | Route | Query | Success |
+|---|---|---|---|
+| Anything new since my cursor? | `GET /changes` | `?after=<cursor>`, optional | `200 {"cursor": "<string>", "reset": <bool>, "changes": {"marks": n, "requests": n, "answers": n, "checks": n}}`; `304` with no body when `If-None-Match` is the current `ETag` |
+
+What each count is:
+
+| Count | One more each time |
+|---|---|
+| `marks` | the owner marks a task «Hecho» in «Mis pendientes» (1.3) |
+| `requests` | a request changes state (filed, approved, rejected, authorized, answered, delivered, verified or sent back to development), unless the bridge itself made the move |
+| `answers` | the requester writes in a request's thread (an answer to the coordinator's questions) |
+| `checks` | a deployment check is reported as «No funciona», or an admin puts a verified check back to pending |
+
+The bridge's own moves and questions count nothing: the hub made them and already knows, and counting them would wake it
+for its own work. One action can count in two places (an answer is also a move to `en_estudio`). Counting twice is
+harmless: the hub's bridges are idempotent and a run without news changes nothing.
+
+### The cursor
+
+- **Opaque.** The hub stores it as text and sends it back as `after`; it never parses or compares it. (Today it is a
+  number; it is never a date.)
+- **No `after`:** the current cursor with `"reset": true` and every count `0`. The hub runs every bridge once.
+- **A valid `after`:** the changes after it, by type, and the new cursor. Nothing new: the same cursor and zeros, with
+  `"reset": false`.
+- **`after` malformed, unknown, ahead of the current cursor, or older than the retention:** `"reset": true` with the
+  current cursor and zeros. The hub runs every bridge once, as on its first call.
+- **Each count is capped at 1000.** After a long outage the answer stays cheap; the hub runs that bridge anyway.
+- **Settle time of 5 seconds.** A change counts once it is 5 seconds old. The cursor never passes a younger change, so a
+  change saved by a slower transaction a moment before a quicker one is not skipped. The hub sees a change 5 to 35
+  seconds after it happens, with a poll every 20 to 30 seconds.
+- **At least once.** The hub keeps its cursor and stores the new one only after its bridges ran well; if a bridge fails,
+  it asks again with the old cursor.
+- An empty Tracker has a cursor too (`"0"`), and it never goes back: the pruning always keeps the newest change.
+
+### ETag
+
+- Every `200` carries `ETag: "<cursor>"` (the cursor in quotes) and `Cache-Control: no-cache, private`.
+- A request with `If-None-Match: "<cursor>"` equal to the current one gets `304 Not Modified`, the same `ETag` and no
+  body. The hub may send the cursor it holds; a `304` means nothing changed since then.
+- The `304` still counts against the limit below and as a call for the heartbeat.
+
+### Limits
+
+- **10 requests a minute per token**, in a bucket of its own: calls to `/changes` never spend the 60 a minute of the other
+  bridge routes, and those never spend these 10. Past it: `429 too_many_requests` with `Retry-After`, in the usual error
+  shape. A poll every 20 seconds uses 3 a minute.
+- The failed-token limit (10 a minute per client address) is shared with every other route, as before.
+- No session and no cookie: the answer comes from a few primary-key lookups and one count over the changes since the
+  cursor.
+
+### Retention
+
+- Changes are kept 30 days. `php artisan gestion-ia:bridge-events-prune` deletes older ones, always keeping the newest, and
+  runs daily at 03:30 Bogotá (`routes/console.php`). A cursor whose changes were pruned answers `"reset": true`.
+- The table `gestion_ia_bridge_events` holds a type and a time per change, nothing else. A change is written in the same
+  database transaction as the change itself, so an action that fails leaves no count.
+
+### Examples (changes)
+
+First call, or after a reset:
+
+```
+GET /api/v1/gestion-ia/bridge/changes
+Authorization: Bearer trk_gia_<token>
+
+200 ETag: "18342"
+{"cursor": "18342", "reset": true, "changes": {"marks": 0, "requests": 0, "answers": 0, "checks": 0}}
+```
+
+The owner marked a task «Hecho» since then:
+
+```
+GET /api/v1/gestion-ia/bridge/changes?after=18342
+If-None-Match: "18342"
+
+200 ETag: "18343"
+{"cursor": "18343", "reset": false, "changes": {"marks": 1, "requests": 0, "answers": 0, "checks": 0}}
+```
+
+Nothing new:
+
+```
+GET /api/v1/gestion-ia/bridge/changes?after=18343
+If-None-Match: "18343"
+
+304 ETag: "18343"
+```
+
+Too many calls:
+
+```
+429 Retry-After: 41
+{"error": {"code": "too_many_requests", "message": "Too many requests. Try again later."}}
+```
+
+### What the change route never answers
+
+Only the cursor, `reset` and four counts. Never a request's ref, title or text, a task id, an app code, a name or an
+e-mail.
+
+### Known limits in 1.5
+
+- A change counts 5 seconds after it happens (the settle time). A transaction that stays open more than about 5 seconds
+  after writing its change, while a later change is counted, could be skipped until the next reset; the Tracker's
+  transactions take milliseconds.
+- Counts say how many, not which: the hub reads the details through the routes of 1.2 to 1.4.
+- `requests` counts every move by a person or a deployment record, also moves the hub does not act on (for example a
+  request waiting for its approver): over-counting is harmless by design.
+- The long wait (`wait=<seconds>`, the server holding the answer until something changes) is not in 1.5.
+
+### Untested in 1.5
+
+- MariaDB 10.11 (the `gestion_ia_bridge_events` migration and its index ran on SQLite only; the CI job `mysql` checks it).
+- The real hub vigía calling the route.
+
+## Not in 1.5
+
+- The hub side of the tasks, the progress and the change feed: its bridge clients, the vigía and the mod.
 - The portal and Telegram channels (G5).
 
 ## Untested
